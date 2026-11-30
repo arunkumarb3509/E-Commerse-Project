@@ -36,34 +36,76 @@ export class SubCategoriesComponent implements OnInit {
     this.loadCategoryTypes();
   }
 
-  loadMainCategories(): void {
-    this.spinner.show();
-    this.categoryService.getMainCategories().subscribe(
-      (categories) => {
-        this.spinner.hide();
-        this.mainCategories = categories;
-      },
-      (error) => {
-        this.spinner.hide();
-        console.error('Error fetching main categories', error);
-      }
-    );
-  }
-  loadCategoryTypes(): void {
-    this.spinner.show();
-        this.categoryService.getCategoryType().subscribe(
-          (categories) => {
-            this.spinner.hide();
-            console.log(categories);
-            this.categoryTypes=categories;
+  // loadMainCategories(): void {
+  //   this.spinner.show();
+  //   this.categoryService.getMainCategories().subscribe(
+  //     (categories) => {
+  //       this.spinner.hide();
+  //       this.mainCategories = categories;
+  //     },
+  //     (error) => {
+  //       this.spinner.hide();
+  //       console.error('Error fetching main categories', error);
+  //     }
+  //   );
+  // }
+  // loadCategoryTypes(): void {
+  //   this.spinner.show();
+  //       this.categoryService.getCategoryType().subscribe(
+  //         (categories) => {
+  //           this.spinner.hide();
+  //           console.log(categories);
+  //           this.categoryTypes=categories;
             
-          },
-          (error) => {
-            this.spinner.hide();
-            console.error('Error fetching categories', error);
-          }
-        );
-      }
+  //         },
+  //         (error) => {
+  //           this.spinner.hide();
+  //           console.error('Error fetching categories', error);
+  //         }
+  //       );
+  //     }
+  loadMainCategories(): void {
+  this.spinner.show();
+
+  this.categoryService.getMainCategories().subscribe({
+    next: (response) => {
+      this.spinner.hide();
+
+      console.log('Main Categories API Response:', response);
+
+      this.mainCategories = Array.isArray(response)
+        ? response
+        : response.data || [];
+
+      console.log('Main Categories Array:', this.mainCategories);
+    },
+    error: (error) => {
+      this.spinner.hide();
+      console.error('Error fetching main categories:', error);
+    }
+  });
+}
+  loadCategoryTypes(): void {
+  this.spinner.show();
+
+  this.categoryService.getCategoryType().subscribe({
+    next: (response) => {
+      this.spinner.hide();
+
+      console.log('Category Types API Response:', response);
+
+      this.categoryTypes = Array.isArray(response)
+        ? response
+        : response.data || [];
+
+      console.log('Category Types Array:', this.categoryTypes);
+    },
+    error: (error) => {
+      this.spinner.hide();
+      console.error('Error fetching categories:', error);
+    }
+  });
+}
       
   onFileSelected(event: any): void {
     this.selectedFile = event.target.files[0];

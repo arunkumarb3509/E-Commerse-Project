@@ -5,6 +5,7 @@
 import { finalize } from "rxjs";
 
 const URL = `http://localhost:5000/api`; // LOCAL
+//  const URL = `https://e-commerse-project-xnl7.onrender.com/api`;
 
 
 export const environment = {

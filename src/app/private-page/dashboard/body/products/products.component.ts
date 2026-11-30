@@ -93,21 +93,42 @@ export class ProductsComponent implements OnInit {
     // this.loadCategoryTypes();
   }
 
-  loadMainCategories(): void {
-    this.spinner.show();
-    this.categoryService.getMainCategories().subscribe(
-      (categories) => {
-        this.spinner.hide();
-        console.log(categories);
-        this.mainCategories=categories;
+  // loadMainCategories(): void {
+  //   this.spinner.show();
+  //   this.categoryService.getMainCategories().subscribe(
+  //     (categories) => {
+  //       this.spinner.hide();
+  //       console.log(categories);
+  //       this.mainCategories=categories;
         
-      },
-      (error) => {
-        this.spinner.hide();
-        console.error('Error fetching categories', error);
-      }
-    );
-  }
+  //     },
+  //     (error) => {
+  //       this.spinner.hide();
+  //       console.error('Error fetching categories', error);
+  //     }
+  //   );
+  // }
+  loadMainCategories(): void {
+  this.spinner.show();
+
+  this.categoryService.getMainCategories().subscribe({
+    next: (response) => {
+      this.spinner.hide();
+
+      console.log('Main Categories API Response:', response);
+
+      this.mainCategories = Array.isArray(response)
+        ? response
+        : response.data || [];
+
+      console.log('Main Categories Array:', this.mainCategories);
+    },
+    error: (error) => {
+      this.spinner.hide();
+      console.error('Error fetching main categories:', error);
+    }
+  });
+}
 
   // onCategoryChange(event: Event): void {
   //   const selectedCategoryId = (event.target as HTMLSelectElement).value;
