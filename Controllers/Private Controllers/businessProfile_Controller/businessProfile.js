@@ -7,11 +7,9 @@ const businessProfile = async (req, res) => {
     streetAddress, city, country, state, zipcode, phone
   } = req.body;
 
-  // console.log(req.body);
-
   try {
     // Insert into business_profile table
-    const businessProfileResult = await prisma.businessProfile.create({
+    await prisma.businessProfile.create({
       data: {
         companyName,
         companyOwnerName,
@@ -28,11 +26,8 @@ const businessProfile = async (req, res) => {
     });
 
     res.status(201).json({ message: 'User registered successfully' , createdBusinesssProfile:true});
-    console.log(businessProfileResult);
-    
-
   } catch (error) {
-    console.error('Error executing query:', error);
+    console.error('Business profile error:', error.code || 'UNKNOWN');
     res.status(500).json({ message: 'Error registering user' });
   }
 };

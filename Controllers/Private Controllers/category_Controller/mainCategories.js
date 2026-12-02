@@ -91,10 +91,42 @@ const deleteMainCategory = async (req, res) => {
   }
 };
 
+const findMainCategoryBySubCategory = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!id || isNaN(Number(id))) {
+      return res.status(400).json({
+        success: false,
+        message: 'Valid Main Category ID is required'
+      });
+    }
+
+    const result = await service.findMainCategoryBySubCategory(id);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Subcategories fetched successfully',
+      data: result
+    });
+
+  } catch (error) {
+    console.error('Find Subcategory Error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch subcategories',
+      error: error.message
+    });
+  }
+};
+
+
 module.exports = {
   getMainCategories,
   mainCategories,
   getMainCategoryWithDetails,
   updateMainCategoryById,
   deleteMainCategory,
+  findMainCategoryBySubCategory
 };

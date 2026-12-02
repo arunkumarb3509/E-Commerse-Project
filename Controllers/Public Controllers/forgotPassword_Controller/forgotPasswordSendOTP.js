@@ -14,8 +14,8 @@ const forgotsendOTP = async (req, res) => {
     // Return general response from service
     return res.status(result.status).json(result.data);
   } catch (error) {
-    console.error('Controller Error:', error);
-    return res.status(500).json({ message: 'Internal Server Error', error });
+    console.error('Forgot password OTP controller error:', error.code || 'UNKNOWN');
+    return res.status(500).json({ message: 'Internal Server Error' });
   }
 };
 

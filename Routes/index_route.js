@@ -59,7 +59,7 @@ router.get('/getMainCategories', mainCategoryController.getMainCategories);
 router.get('/getMainCategoryById/:id', mainCategoryController.getMainCategoryWithDetails);
 router.put('/updateMainCategory/:id', tokenController.verifyToken, mainCategoryController.updateMainCategoryById);
 router.delete('/deleteMainCategory/:id', mainCategoryController.deleteMainCategory);
-
+router.get('/getMainCategoryBasedSubCategory/:id', mainCategoryController.getMainCategoryWithDetails);
 // 3. Sub Categories
 router.post('/subCategories', tokenController.verifyToken, upload.single('Image'), subCategoryController.subCategories);
 router.get('/getSubcategories', subCategoryController.getSubcategories);

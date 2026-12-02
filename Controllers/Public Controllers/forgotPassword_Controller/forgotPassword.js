@@ -15,7 +15,7 @@ const forgotPassword = async (req, res) => {
     if (error.status) {
       res.status(error.status).send({ message: error.message });
     } else {
-      console.error('Error updating password:', error);
+      console.error('Password reset controller error:', error.code || 'UNKNOWN');
       res.status(500).send('An error occurred while updating the password');
     }
   }

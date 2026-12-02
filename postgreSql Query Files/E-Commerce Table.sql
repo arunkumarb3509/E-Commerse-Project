@@ -121,9 +121,9 @@ CREATE TABLE business_profile (
 );
 
 
-select * from "BusinessProfile";
+select * from "business_profile";
 
-drop table "BusinessProfile";
+drop table "business_profile";
 
 
 

@@ -2,20 +2,26 @@ const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
 const getOTPDetailsService = async (req) => {
-  const { email, otp } = req.params;
+  const email = typeof req.params.email === 'string'
+    ? req.params.email.trim().toLowerCase()
+    : '';
 
-  if (!email || !otp) {
+  if (!email) {
     return {
       status: 400,
-      body: { message: 'Email and OTP are required' },
+      body: { message: 'Email is required' },
     };
   }
 
   try {
-    const otpDetails = await prisma.oTPVerification.findFirst({
-      where: {
-        email,
-        otp,
+    const otpDetails = await prisma.oTPVerification.findUnique({
+      where: { email },
+      select: {
+        email: true,
+        createdDate: true,
+        expiredDate: true,
+        verified: true,
+        workflow: true,
       },
     });
 
@@ -31,7 +37,7 @@ const getOTPDetailsService = async (req) => {
       body: otpDetails,
     };
   } catch (error) {
-    console.error('Service Error:', error);
+    console.error('OTP details service error:', error.code || 'UNKNOWN');
     return {
       status: 500,
       body: { message: 'Database error' },

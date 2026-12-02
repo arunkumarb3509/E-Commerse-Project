@@ -4,10 +4,10 @@ const cookieParser = require('cookie-parser');
 const cron = require('node-cron');
 const dotenv = require('dotenv');
 
+dotenv.config();
+
 const indexRoutes = require('./Routes/index_route');
 const { cleanupExpiredOTPs } = require('./Controllers/Public Controllers/signIn_Controller/cleanupOTP');
-
-dotenv.config(); // Load .env variables
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -33,6 +33,6 @@ cron.schedule('*/5 * * * *', () => {
 });
 
 // Server Listen
-app.listen(PORT, () => {
+app.listen(PORT,"0.0.0.0", () => {
   console.log(`Server running on port ${PORT}`);
 });

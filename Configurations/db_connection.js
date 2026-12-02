@@ -1,14 +1,7 @@
-// const {Pool}=require('pg');
+const { Pool } = require('pg');
 
-// const pool=new Pool({
-//    user:"postgres",
-//    host:"localhost",
-//    database:"E-Commerce",
-//    password:"password",
-//    Port:5432,
-//    // max: 20, 
-//    // idleTimeoutMillis: 30000, 
-//    // connectionTimeoutMillis: 2000,
-// });
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+});
 
-// module.exports=pool;
+module.exports = pool;

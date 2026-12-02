@@ -32,8 +32,8 @@ const createProductService = async (productData) => {
       availability,
       brand,
       materialType,
-      createdBy: parseInt(userId),
-      modifiedBy: parseInt(userId),
+      createdBy: String(userId),
+      modifiedBy: String(userId),
       categoryId: parsedCategoryId,
       subcategoryId: parsedSubCategoryId,
       categoryTypeId: parsedCategoryTypeId,
@@ -51,7 +51,7 @@ const createProductService = async (productData) => {
     }
   });
 
-  const existingShippingInfo = await prisma.shippingInformation.findUnique({
+  const existingShippingInfo = await prisma.shippingInformation.findFirst({
     where: { productId: newProduct.productId },
   });
 
@@ -79,7 +79,7 @@ const createProductService = async (productData) => {
 };
 
 const getAllProductsService = async () => {
-  return await prisma.product.findMany({
+  const products = await prisma.product.findMany({
     include: {
       subcategory: true,
       mainCategory: true,
@@ -91,11 +91,15 @@ const getAllProductsService = async () => {
       productOffers: true,
     },
   });
+
+  return products.map(normalizeProductInformation);
 };
 
 const getProductByIdService = async (id) => {
-  const product = await prisma.product.findUnique({
-    where: { productId: parseInt(id) },
+  return await prisma.product.findUnique({
+    where: {
+      productId: Number(id)
+    },
     include: {
       seoInformation: true,
       shippingInformation: true,
@@ -105,21 +109,38 @@ const getProductByIdService = async (id) => {
       productSizes: true,
       productImages: true,
       productOffers: true,
+      // productImage: true
     }
   });
-
-  if (!product) return null;
-
-  const productWithImages = {
-    ...product,
-    productImages: product.productImages.map(img => ({
-      ...img,
-      images: img.images ? img.images.toString('base64') : null
-    })),
-  };
-
-  return productWithImages;
 };
+
+// const getProductByIdService = async (id) => {
+//   const product = await prisma.product.findUnique({
+//     where: { productId: parseInt(id) },
+//     include: {
+//       seoInformation: true,
+//       shippingInformation: true,
+//       categoryType: true,
+//       mainCategory: true,
+//       subcategory: true,
+//       productSizes: true,
+//       productImages: true,
+//       productOffers: true,
+//     }
+//   });
+
+//   if (!product) return null;
+
+//   const productWithImages = normalizeProductInformation({
+//     ...product,
+//     productImages: product.productImages.map(img => ({
+//       ...img,
+//       images: img.images ? img.images.toString('base64') : null
+//     })),
+//   });
+
+//   return productWithImages;
+// };
 
 const getProductByCodeService = async (productCode) => {
   const product = await prisma.product.findUnique({
@@ -138,13 +159,13 @@ const getProductByCodeService = async (productCode) => {
 
   if (!product) return null;
 
-  return {
+  return normalizeProductInformation({
     ...product,
     productImages: product.productImages.map(img => ({
       ...img,
       images: img.images ? img.images.toString('base64') : null
     }))
-  };
+  });
 };
 
 const updateProductService = async (productId, data) => {
@@ -164,26 +185,47 @@ const updateProductService = async (productId, data) => {
       productDescription,
       price: parseFloat(price),
       totalStock: parseInt(totalStock),
-      reorderLevel,
+      reorderLevel: parseInt(reorderLevel),
       availability,
       brand,
       materialType,
-      modifiedBy: parseInt(userId),
+      modifiedBy: String(userId),
       categoryId: parseInt(categoryId),
       subcategoryId: parseInt(subCategoryId),
       categoryTypeId: parseInt(categoryTypeId),
     }
   });
 
-  const updatedSeoInformation = await prisma.sEOInformation.update({
+  const existingSeoInformation = await prisma.sEOInformation.findFirst({
     where: { productId },
-    data: { metaTitle, metaDescription, keywords, returnPolicy, careInstructions }
+    orderBy: { seoId: 'asc' },
   });
+  const updatedSeoInformation = existingSeoInformation
+    ? await prisma.sEOInformation.update({
+        where: { seoId: existingSeoInformation.seoId },
+        data: { metaTitle, metaDescription, keywords, returnPolicy, careInstructions },
+      })
+    : await prisma.sEOInformation.create({
+        data: { productId, metaTitle, metaDescription, keywords, returnPolicy, careInstructions },
+      });
 
-  const updatedShippingInformation = await prisma.shippingInformation.update({
+  const existingShippingInformation = await prisma.shippingInformation.findFirst({
     where: { productId },
-    data: { weight: parseFloat(weight), dimensions: dimension, shippingClass }
+    orderBy: { shippingId: 'asc' },
   });
+  const shippingData = {
+    weight: parseFloat(weight),
+    dimensions: dimension,
+    shippingClass,
+  };
+  const updatedShippingInformation = existingShippingInformation
+    ? await prisma.shippingInformation.update({
+        where: { shippingId: existingShippingInformation.shippingId },
+        data: shippingData,
+      })
+    : await prisma.shippingInformation.create({
+        data: { productId, ...shippingData },
+      });
 
   if (Array.isArray(selectedSizes) && typeof sizeStockMapping === 'object') {
     await prisma.productSize.deleteMany({ where: { productId } });
@@ -212,6 +254,12 @@ const getProductsByCategoryTypeService = async (categoryTypeId) => {
     }
   });
 };
+
+const normalizeProductInformation = (product) => ({
+  ...product,
+  seoInformation: product.seoInformation[0] || null,
+  shippingInformation: product.shippingInformation[0] || null,
+});
 
 module.exports = {
   createProductService,

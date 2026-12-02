@@ -1,122 +1,87 @@
 const { PrismaClient } = require('@prisma/client');
-const nodemailer = require('nodemailer');
 const crypto = require('crypto');
+const { getTransporter, sendEmail } = require('../../../Configurations/email');
 
 const prisma = new PrismaClient();
 
-const sendForgotOTP = async (email) => {
+const sendForgotOTP = async (rawEmail) => {
+  const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
+
+  if (
+    !email ||
+    email.length > 100 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+  ) {
+    return { status: 400, data: { message: 'A valid email is required' } };
+  }
+
   try {
-    // Check if email exists
+    getTransporter();
+
     const user = await prisma.loginAccount.findUnique({
       where: { email },
     });
 
-    if (!user) {
-      return { status: 400, data: { message: 'Email does not exist', emailExists: false } };
+    if (!user || !user.active || (user.expiredDate && user.expiredDate <= new Date())) {
+      return {
+        status: 400,
+        data: { message: 'Email does not exist', emailExists: false },
+      };
     }
 
-    const transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: 'arunbusiness1433@gmail.com',
-        pass: 'mwot tscs qent actm',
-      },
-    });
-
-    const otp = crypto.randomInt(100000, 999999).toString();
+    const otp = crypto.randomInt(100000, 1000000).toString();
     const createdDate = new Date();
-    const expiredDate = new Date(createdDate.getTime() + 5 * 60000); // 5 minutes
+    const expiredDate = new Date(createdDate.getTime() + 5 * 60000);
 
-    // Remove existing OTP
-    const existingOTP = await prisma.oTPVerification.findUnique({
+    await prisma.oTPVerification.upsert({
       where: { email },
-    });
-
-    if (existingOTP) {
-      await prisma.oTPVerification.delete({
-        where: { email },
-      });
-    }
-
-    // Create new OTP
-    await prisma.oTPVerification.create({
-      data: {
+      create: {
         email,
         otp,
         createdDate,
         expiredDate,
         verified: false,
         workflow: 'forgot password',
+        token: null,
+      },
+      update: {
+        otp,
+        createdDate,
+        expiredDate,
+        verified: false,
+        workflow: 'forgot password',
+        token: null,
       },
     });
 
-    // Email content
-    const mailOptions = {
-      from: 'arunbusiness1433@gmail.com',
+    await sendEmail({
       to: email,
       subject: 'Your Forgot Password OTP Code',
-      html: `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OTP Page</title>
-<style>
-  body { background-color: #f8f9fa; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-  .card { box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); border-radius: 8px; max-width: 400px; background-color: #ffffff; }
-  .card-header { padding: 20px; background-color: #084716; color: white; text-align: center; }
-  .card-body { padding: 20px; background-color: rgb(222, 228, 195); }
-  .card-body h4, .card-body p { margin: 10px 0; }
-</style>
-</head>
-<body>
-  <div class="card">
-    <div class="card-header fw-bold">FASHION FLAIR</div>
-    <div class="card-body">
-      <h4>Your Email: ${email}</h4>
-      <h4>Forgot Password OTP Code: ${otp}</h4>
-      <p>It will expire in 5 minutes.</p>
-    </div>
-  </div>
-</body>
-</html>`,
-    };
-
-    return new Promise((resolve, reject) => {
-      transporter.sendMail(mailOptions, (error, info) => {
-        if (error) {
-          console.error('SendMail Error:', error);
-
-          // ✅ Check for network-related error
-          if (
-            error.code === 'EDNS' ||
-            error.code === 'ENOTFOUND' ||
-            error.code === 'ECONNREFUSED' ||
-            error.code === 'EAI_AGAIN' ||
-            error.code === 'ECONNRESET'
-          ) {
-            resolve({
-              status: 503,
-              data: { message: 'Please check your internet connection' },
-            });
-          } else {
-            resolve({
-              status: 500,
-              data: { message: 'Error sending OTP email', error },
-            });
-          }
-        } else {
-          resolve({
-            status: 200,
-            data: { message: 'OTP sent to email', isOTPSendMessage: true },
-          });
-        }
-      });
+      html: `
+        <div>
+          <div>FASHION FLAIR</div>
+          <div>
+            <h4>Your Email: ${email}</h4>
+            <h4>Forgot Password OTP Code: ${otp}</h4>
+            <p>It will expire in 5 minutes.</p>
+          </div>
+        </div>
+      `,
     });
-  } catch (err) {
-    console.error('Service Error:', err);
+
     return {
-      status: 500,
-      data: { message: 'Internal server error', error: err },
+      status: 200,
+      data: { message: 'OTP sent to email', isOTPSendMessage: true },
+    };
+  } catch (error) {
+    console.error('Forgot password OTP service error:', error.code || 'UNKNOWN');
+    return {
+      status: error.code === 'EMAIL_CONFIG_MISSING' ? 503 : 500,
+      data: {
+        message: error.code === 'EMAIL_CONFIG_MISSING'
+          ? 'Email service is not configured'
+          : 'Error sending OTP email',
+      },
     };
   }
 };

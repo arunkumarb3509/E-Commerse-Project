@@ -68,6 +68,29 @@ const deleteMainCategoryById = async (id) => {
   });
 };
 
+const findMainCategoryBySubCategory = async (id) => {
+  return await prisma.subCategory.findMany({
+    where: {
+      categoryId: Number(id)
+    },
+    select: {
+      subCategoryId: true,
+      categoryId: true,
+      subCategoryName: true,
+      description: true,
+      createdAt: true,
+      updatedAt: true,
+      mainCategory: {
+        select: {
+          categoryId: true,
+          categoryName: true,
+          description: true
+        }
+      }
+    }
+  });
+};
+
 module.exports = {
   findAllMainCategories,
   findMainCategoryByIdWithDetails,
@@ -76,4 +99,6 @@ module.exports = {
   updateMainCategoryById,
   deleteSubCategoriesByMainCategoryId,
   deleteMainCategoryById,
+  findMainCategoryBySubCategory
+  
 };

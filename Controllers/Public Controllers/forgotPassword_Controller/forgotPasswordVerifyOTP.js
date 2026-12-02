@@ -7,8 +7,8 @@ const forgotVerifyOTP = async (req, res) => {
     const result = await verifyForgotOTP(email, otp);
     res.status(result.status).json({ message: result.message });
   } catch (error) {
-    console.error('Database error:', error);
-    res.status(500).json({ message: 'Database error', error });
+    console.error('Forgot password verification controller error:', error.code || 'UNKNOWN');
+    res.status(500).json({ message: 'Database error' });
   }
 };
 

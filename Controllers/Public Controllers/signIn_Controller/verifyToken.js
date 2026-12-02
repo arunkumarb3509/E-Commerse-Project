@@ -1,21 +1,35 @@
 const jwt = require('jsonwebtoken');
-const secretKey = "secretkey";
+const { getJwtSecret } = require('../../../Configurations/jwt');
 
 const verifyToken = (req, res, next) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+  const authHeader = req.headers.authorization || '';
+  const tokenMatch = authHeader.match(/^Bearer\s+(\S+)$/i);
 
-  if (!token) return res.status(403).json({ message: 'No token provided' });
+  if (!tokenMatch) return res.status(403).json({ message: 'No token provided' });
 
-  jwt.verify(token, secretKey, (err, decoded) => {
-    if (err) return res.status(401).json({ message: 'Invalid token' });
+  let decoded;
+  try {
+    decoded = jwt.verify(tokenMatch[1], getJwtSecret());
+  } catch (error) {
+    if (error.code === 'JWT_CONFIG_MISSING') {
+      return res.status(500).json({ message: 'Authentication is not configured' });
+    }
+    return res.status(401).json({ message: 'Invalid token' });
+  }
 
-    // Attach to req
-    req.userId = decoded.id;
-    req.email = decoded.email;
+  if (
+    decoded.purpose !== 'session' ||
+    !Number.isInteger(decoded.id) ||
+    typeof decoded.email !== 'string'
+  ) {
+    return res.status(401).json({ message: 'Invalid token' });
+  }
 
-    next();
-  });
+  req.userId = decoded.id;
+  req.email = decoded.email;
+  req.customerType = decoded.customerType;
+
+  next();
 };
 
 module.exports = { verifyToken };

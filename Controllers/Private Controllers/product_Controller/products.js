@@ -32,14 +32,56 @@ const getAllProductDetails = async (req, res) => {
 
 const getProductById = async (req, res) => {
   try {
-    const product = await getProductByIdService(req.params.id);
-    if (!product) return res.status(404).json({ message: 'Product not found', noProductData: true });
-    res.status(200).json(product);
+    console.log('Request Params:', req.params);
+    console.log('Request Query:', req.query);
+
+    const id = req.params.id || req.query.id;
+
+    console.log('Received Product ID:', id);
+
+    if (!id || !Number.isInteger(Number(id))) {
+      return res.status(400).json({
+        success: false,
+        message: 'Valid Product ID is required'
+      });
+    }
+
+    const product = await getProductByIdService(Number(id));
+
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: 'Product not found'
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Product retrieved successfully',
+      data: product
+    });
+
   } catch (error) {
-    console.error("Error retrieving product:", error);
-    res.status(500).json({ error: 'An error occurred while retrieving the product.' });
+    console.error('Error retrieving product:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to retrieve product',
+      error: error.message
+    });
   }
 };
+
+// const getProductById = async (req, res) => {
+//   try {
+//     const product = await getProductByIdService(req.params.id);
+//     if (!product) return res.status(404).json({ message: 'Product not found', noProductData: true });
+//     res.status(200).json(product);
+//   } catch (error) {
+//     console.error("Error retrieving product:", error);
+//     res.status(500).json({ error: 'An error occurred while retrieving the product.' });
+//   }
+// };
 
 const getProductByProductCode = async (req, res) => {
   try {
