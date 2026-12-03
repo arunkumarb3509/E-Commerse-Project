@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { SignIn } from '../../../../Model/signIn';
 import { HttpClient } from '@angular/common/http';
 import { CustomerService } from 'src/Services/customer.service';
+import { UserLoginService } from 'src/Services/user-login.service';
 import * as CryptoJS from 'crypto-js';
 import { ToastrService } from 'ngx-toastr';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -34,14 +35,19 @@ export class CustomerSignInComponent implements OnInit {
   timeLeft: number = 300; // 5 minutes = 300 seconds
   formattedTime: string = '05:00';
   isTimerRunning: boolean = false;
+  showPassword: boolean = false;
+  isSubmitting: boolean = false;
+  isVerifying: boolean = false;
+  hasPendingCheckout: boolean = false;
 
   constructor(
-    public customerService: CustomerService, 
+    public customerService: CustomerService,
+    private userLoginService: UserLoginService,
     private http: HttpClient,
     private router: Router,
     private fb: FormBuilder,
     private route: ActivatedRoute,
-    private toastr:ToastrService,
+    private toastr: ToastrService,
     private spinner: NgxSpinnerService
   ) {
     this.loginForm = new FormGroup({
@@ -51,14 +57,18 @@ export class CustomerSignInComponent implements OnInit {
   }
 
   ngOnInit(): void {
-
     this.route.queryParams.subscribe(params => {
       const encryptedData = params['data'];
       if (encryptedData) {
-        const secretKey = 'mySecretKey123'; // Same key used for encryption
-        const bytes = CryptoJS.AES.decrypt(encryptedData, secretKey);
-        const decryptedData = JSON.parse(bytes.toString(CryptoJS.enc.Utf8));
-        console.log('Decrypted order data:', decryptedData);
+        this.hasPendingCheckout = true;
+        try {
+          const secretKey = 'mySecretKey123';
+          const bytes = CryptoJS.AES.decrypt(encryptedData, secretKey);
+          const decryptedData = JSON.parse(bytes.toString(CryptoJS.enc.Utf8));
+          console.log('Decrypted order data:', decryptedData);
+        } catch (err) {
+          console.error('Error decrypting order data:', err);
+        }
       }
     });
 
@@ -179,226 +189,198 @@ onKeyDown(event: KeyboardEvent, index: number): void {
 }
 
 
+  togglePasswordVisibility(): void {
+    this.showPassword = !this.showPassword;
+  }
+
+  private extractAuthError(error: any, fallback: string): string {
+    if (error?.status === 0) {
+      return 'Network connection error. Please check your internet or server connection.';
+    }
+    const backendMsg = typeof error?.error?.message === 'string' ? error.error.message.trim() : '';
+    if (backendMsg) {
+      return backendMsg;
+    }
+    if (error?.status === 400) return 'Required fields are missing or invalid.';
+    if (error?.status === 401) return 'Invalid credentials.';
+    if (error?.status === 403) return 'Account is inactive or access denied.';
+    if (error?.status === 404) return 'Email not found.';
+    if (error?.status >= 500) return 'Server error. Please try again later.';
+    return fallback;
+  }
+
   signIn() {
-    if (this.loginForm.invalid) { 
+    if (this.isSubmitting) {
       return;
     }
+
+    if (this.loginForm.invalid) {
+      this.loginForm.markAllAsTouched();
+      this.errorMessage = 'Please enter a valid email and password.';
+      this.toastr.warning(this.errorMessage);
+      return;
+    }
+
+    this.isSubmitting = true;
+    this.errorMessage = '';
+    this.inCorrectMail = false;
+    this.inCorrectMessage = false;
     this.spinner.show();
 
-    this.signin.email = this.loginForm.value.email;
+    this.signin.email = (this.loginForm.value.email || '').trim();
     this.signin.password = this.loginForm.value.password;
 
-    this.customerService.SignInSendOTP(this.signin.email, this.signin.password).subscribe(
-      (response) => {
+    this.customerService.SignInSendOTP(this.signin.email, this.signin.password).subscribe({
+      next: (response) => {
         this.spinner.hide();
+        this.isSubmitting = false;
         this.inCorrectMail = false;
         this.inCorrectMessage = false;
         this.isOTPSent = false;
         this.errorMessage = '';
 
-        if (response.message === 'Invalid email') {
+        if (response?.message === 'OTP sent to email' || response?.isOTPSendMessage) {
+          this.isOTPSent = true;
+          this.toastr.success(`OTP sent to ${this.signin.email}`);
+          this.timeLeft = 300;
+          if (this.timer) clearInterval(this.timer);
+          this.startTimer();
+        } else {
+          this.errorMessage = response?.message || 'Unexpected response from server.';
+          this.toastr.error(this.errorMessage);
+        }
+      },
+      error: (error) => {
+        this.spinner.hide();
+        this.isSubmitting = false;
+        this.isOTPSent = false;
+        console.error('Sign-in error:', error);
+
+        const msg = this.extractAuthError(error, 'Unable to sign in. Please try again.');
+        this.errorMessage = msg;
+
+        if (error?.status === 404 || error?.error?.inCorrectMail) {
           this.inCorrectMail = true;
           this.mailInCorrect = true;
-          this.errorMessage = 'Invalid email';
-        } else if (response.message === 'Incorrect email or password') {
+        } else if (error?.status === 401 || error?.error?.inCorrectMessage) {
           this.inCorrectMessage = true;
-          this.inCorrectMail = true;
-          this.mailInCorrect = false;
-          this.errorMessage = 'Not match email and password';
-        } else if (response.message === 'OTP sent to email') {
-          this.isOTPSent = true;
-          this.toastr.success(`OTP send to ${this.signin.email}`);
-          this.timeLeft = 300; // reset to 5 minutes
-          this.startTimer();
-          // this.errorMessage =`otp send to ${ this.signin.email}`;
-          // this.generateOTP();
         }
-      },
-      (error) => {
-        this.spinner.hide();
-        console.error("An error occurred: ", error);
-        // this.errorMessage = 'An error occurred. Please try again.';
-        if (error.error.message === 'Invalid email') {
-          this.inCorrectMail = true;
-          this.errorMessage = 'Invalid email';
-          this.toastr.error('Invalid email');
-        } else if (error.error.message === 'Incorrect crendials') {
-          this.inCorrectMessage = true;
-          this.inCorrectMail = false;
-          this.toastr.error('Incorrect crenditials');
-          this.errorMessage = 'not match email or password';
-        } else if(error.error.message ==='Invalid Password'){
-          this.inCorrectMail = true;
-          this.toastr.error('Invalid Password');
-        }
-        else if( error?.error?.message === 'Something went wrong, please try again later'){
-        this.toastr.error('Please check your internet connection');
-        this.isOTPSent = false;
+
+        this.toastr.error(msg);
       }
-          else if (
-        error?.error?.message === 'Please check your internet connection'
-      ) {
-        this.toastr.error('Please check your internet connection');
-        this.isOTPSent = false;
-      }
-      }
-    );
+    });
   }
 
-  // generateOTP() {
-  //       this.customerService.SignInSendOTP(this.signin.email, this.signin.password).subscribe(
-  //         (response: any) => {
-  //           console.log('OTP sent', response);
-  //         },
-  //         error => {
-  //           console.error('Error sending OTP', error);
-  //         }
-  //       );
-  //     }
-    
-     
-
   resendOTP(): void {
-    // this.generateOTP();
+    if (this.isSubmitting) return;
+    this.isSubmitting = true;
     this.spinner.show();
-    this.customerService.signInResendOTP(this.signin.email).subscribe(
-      (response: any) => {
+
+    this.customerService.signInResendOTP(this.signin.email).subscribe({
+      next: (response: any) => {
         this.spinner.hide();
-        if (response.message === 'OTP resent to email') {
-          this.isOTPReSendMessage=true;
-          this.timeLeft = 300; // reset to 5 minutes
+        this.isSubmitting = false;
+        if (response?.message === 'OTP resent to email' || response?.isOTPSendMessage) {
+          this.isOTPReSendMessage = true;
+          this.timeLeft = 300;
+          if (this.timer) clearInterval(this.timer);
           this.startTimer();
-          // this.resendMsg =`OTP resend to ${this.signin.email}`;
-           this.toastr.success(`OTP resend to ${this.signin.email}`);
+          this.toastr.success(`OTP resent to ${this.signin.email}`);
+        } else {
+          this.isOTPReSendMessage = false;
+          this.toastr.error(response?.message || 'Could not resend OTP.');
         }
-       else{
-        this.isOTPReSendMessage=false;
-       }
       },
-      error => {
+      error: (error) => {
         this.spinner.hide();
-        console.error('Error sending OTP', error);
+        this.isSubmitting = false;
+        console.error('Error resending OTP:', error);
+        this.toastr.error(this.extractAuthError(error, 'Failed to resend OTP.'));
       }
-    );
+    });
   }
 
   verifyOTP(): void {
-    const enteredOTP = this.signInOtpForm.value.otp.join('');
-    const guestUserId = sessionStorage.getItem('guestUserId');
+    if (this.isVerifying) {
+      return;
+    }
+
+    const enteredOTP = (this.signInOtpForm.value.otp || []).join('').trim();
+    const guestUserId = sessionStorage.getItem('guestUserId') || '';
+    this.errorMessage = '';
+
+    if (!enteredOTP || enteredOTP.length < 6) {
+      this.errorMessage = 'Please enter the complete 6-digit OTP.';
+      this.toastr.error(this.errorMessage);
+      return;
+    }
+
+    this.isVerifying = true;
     this.spinner.show();
 
-    if (!guestUserId) {
-      console.log("Please refresh your screen: guestUserId is missing");
-      this.toastr.error("Please refresh your screen: guestUserId is missing");
-      this.spinner.hide();
-      return;
-    }
-
-    if (!enteredOTP) {
-      this.toastr.error("Please enter your OTP");
-      this.spinner.hide();
-      return;
-    }
-
-    // this.customerService.signInVerifyOTP(this.signin.email, enteredOTP,guestUserId).subscribe(
-    //   (response) => {
-    //     if (response.message === 'OTP verified successfully') {
-    //       this.isOTPVerified = true;
-    //       this.toastr.success(`OTP verified`);
-    //       // this.errorMessage = '';
-    //       this.otpExpiredMessage = false;
-    //       this.afterOtpVerified = true;
-
-    //      // Store token and userId in localStorage
-    //      localStorage.setItem('jwt', response.token);
-    //     //  localStorage.setItem('userId', response.user.id);userId  // Now it matches the backend response
-    //      localStorage.setItem('UserType', response.user.customerType);
-    //     localStorage.setItem('userId', response.user.userId);  
-
-    //       setTimeout(()=>{
-    //         window.location.href = '';
-    //         // this.router.navigate(['/fashionflair/dashboard/my-profile']);
-    //       },2000)
-          
-    //     } else if (response.message === 'OTP expired') {
-    //       this.isOTPVerified = false;
-    //       this.errorMessage = '';
-    //       this.toastr.error(`OTP expired`);
-    //       this.otpExpiredMessage = true;
-    //     }else if(response.message == "Incorrect OTP"){
-    //       this.isOTPVerified = false;
-    //       this.toastr.error('Incorrect OTP. Please try again.');
-    //       this.otpExpiredMessage = false;
-    //     } else {
-    //       this.isOTPVerified = false;
-    //       this.toastr.error('Incorrect OTP. Please try again.');
-    //       this.errorMessage = 'Incorrect OTP. Please try again.';
-    //       this.otpExpiredMessage = false;
-    //     }
-    //   },
-    //   (error) => {
-    //     this.isOTPVerified = false;
-    //     this.errorMessage = error.error.message || 'Error verifying OTP. Please try again.';
-    //     this.otpExpiredMessage = false;
-    //   }
-    // );
-  
     this.customerService
-  .signInVerifyOTP(this.signin.email, enteredOTP, guestUserId)
-  .subscribe(
-    (response) => {
-      this.spinner.hide();
-      const msg = (response?.message || '').trim();
+      .signInVerifyOTP(this.signin.email, enteredOTP, guestUserId)
+      .subscribe({
+        next: (response) => {
+          this.spinner.hide();
+          this.isVerifying = false;
+          const msg = (response?.message || '').trim();
 
-      if (msg === 'OTP verified successfully') {
-        this.isOTPVerified = true;
-        this.afterOtpVerified = true;
-        this.otpExpiredMessage = false;
-        this.toastr.success('OTP verified successfully');
-        
-        // Save user info
-        localStorage.setItem('jwt', response?.token);
-        localStorage.setItem('UserType', response?.user?.customerType);
-        localStorage.setItem('userId', response?.user?.id);
+          if (msg === 'OTP verified successfully' && response?.token && response?.user) {
+            this.isOTPVerified = true;
+            this.afterOtpVerified = true;
+            this.otpExpiredMessage = false;
+            if (this.timer) clearInterval(this.timer);
 
-        // Redirect after a short delay
-        setTimeout(() => {
-          window.location.href = '';
-        }, 2000);
-      }
+            // Clear any previous user's cached state before saving new session
+            this.userLoginService.clearSessionState();
 
-      else if (msg === 'OTP expired') {
-        this.isOTPVerified = false;
-        this.otpExpiredMessage = true;
-        this.afterOtpVerified = false;
-        this.toastr.error('OTP expired. Please request a new one.');
-      }
+            localStorage.setItem('jwt', response.token);
+            localStorage.setItem('authToken', response.token);
+            localStorage.setItem('UserType', response.user.customerType);
+            localStorage.setItem('userId', String(response.user.id));
+            if (response.user.email) {
+              localStorage.setItem('userEmail', response.user.email);
+            }
 
-      else if (msg === 'Incorrect OTP') {
-        this.isOTPVerified = false;
-        this.otpExpiredMessage = false;
-        this.afterOtpVerified = false;
-        this.toastr.error('Incorrect OTP. Please try again.');
-      }
+            this.toastr.success('Sign in successful! Redirecting...');
 
-      else {
-        this.isOTPVerified = false;
-        this.otpExpiredMessage = false;
-        this.afterOtpVerified = false;
-        this.toastr.error(msg || 'Unexpected error. Please try again.');
-      }
-    },
-    (error) => {
-      this.spinner.hide();
-      const errorMsg = error?.error?.message?.trim?.() || 'Server error. Please try again.';
-      this.isOTPVerified = false;
-      this.otpExpiredMessage = false;
-      this.afterOtpVerified = false;
-      this.toastr.error(errorMsg);
-      console.error('Error verifying OTP:', error);
-    }
-  );
-
+            const role = (response.user.customerType || '').toLowerCase();
+            setTimeout(() => {
+              if (role === 'seller') {
+                this.router.navigate(['/fashionflair/dashboard/welcome']);
+              } else if (this.hasPendingCheckout) {
+                this.router.navigate(['/fashionflair/dashboard/customer-product']);
+              } else {
+                this.router.navigate(['/']);
+              }
+            }, 800);
+          } else if (msg === 'OTP expired') {
+            this.isOTPVerified = false;
+            this.otpExpiredMessage = true;
+            this.afterOtpVerified = false;
+            this.errorMessage = 'OTP expired. Please request a new one.';
+            this.toastr.error(this.errorMessage);
+          } else {
+            this.isOTPVerified = false;
+            this.otpExpiredMessage = false;
+            this.afterOtpVerified = false;
+            this.errorMessage = msg || 'Unexpected error. Please try again.';
+            this.toastr.error(this.errorMessage);
+          }
+        },
+        error: (error) => {
+          this.spinner.hide();
+          this.isVerifying = false;
+          const errorMsg = this.extractAuthError(error, 'Error verifying OTP. Please try again.');
+          this.isOTPVerified = false;
+          this.otpExpiredMessage = errorMsg.toLowerCase().includes('expired');
+          this.afterOtpVerified = false;
+          this.errorMessage = errorMsg;
+          this.toastr.error(errorMsg);
+          console.error('Error verifying OTP:', error);
+        }
+      });
   }
   
 }

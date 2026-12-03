@@ -1,34 +1,113 @@
-@import "src/styles.scss";
-
-
-// * {
-//     font-family: $forum-ff;
-//      font-size: 15px;
-//   }
-  
-// .carouselImg{
-//     width: 100%;  
-// }
-
-// @media screen and (max-width:430px) {
-//     .carouselImg{
-//         width: 200%;
-//     }
-// }
-
-.carousel-caption {
-  background: $carousel-caption-bg;
-  padding: 2rem;
-  border-radius: 0.5rem;
+.ff-hero-section {
+  background: var(--ff-primary);
 }
 
-.carousel-indicators [type="button"] {
-  width: 12px;
-  height: 12px;
-  border-radius: 100%;
-  background-color: $carousel-indicators-btn-bg;
+.ff-hero-slide {
+  position: relative;
+  height: 460px;
+  overflow: hidden;
+
+  @media (max-width: 767.98px) {
+    height: 320px;
+  }
 }
 
-.carousel-indicators .active {
-  background-color: $button-text-color;
+.ff-hero-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.ff-hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.84) 0%, rgba(15, 23, 42, 0.45) 55%, rgba(15, 23, 42, 0.15) 100%);
+}
+
+.ff-hero-content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  z-index: 2;
+  color: #ffffff;
+}
+
+.ff-hero-title {
+  font-size: clamp(1.75rem, 4vw, 3.2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  max-width: 580px;
+  margin-bottom: 10px;
+}
+
+.ff-hero-subtitle {
+  font-size: clamp(0.95rem, 1.5vw, 1.15rem);
+  color: rgba(255, 255, 255, 0.86);
+  max-width: 480px;
+  margin-bottom: 22px;
+}
+
+.ff-hero-cta {
+  padding: 12px 24px;
+  border-radius: var(--ff-radius-pill);
+}
+
+.ff-carousel-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(15, 23, 42, 0.55);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: var(--ff-transition);
+
+  &:hover {
+    background: var(--ff-accent);
+    border-color: var(--ff-accent);
+  }
+
+  &.ff-arrow-prev {
+    left: 18px;
+  }
+  &.ff-arrow-next {
+    right: 18px;
+  }
+}
+
+.ff-carousel-dots {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  z-index: 5;
+}
+
+.ff-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+  transition: var(--ff-transition);
+  padding: 0;
+
+  &.active {
+    width: 28px;
+    background: #34d399;
+  }
 }

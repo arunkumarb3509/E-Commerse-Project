@@ -1,5 +1,5 @@
 import { Component, Input, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CartService } from 'src/Services/cart.service';
 import * as CryptoJS from 'crypto-js';
 import { ProductService } from 'src/Services/product.service';
@@ -12,14 +12,38 @@ import { ToastrService } from 'ngx-toastr';
   styleUrls: ['./product-details.component.scss']
 })
 export class ProductDetailsComponent implements OnInit {
-  mainImage: string = '../../../assets/Images/card-full-shirt.png'; // Default image
+  readonly fallbackImage = '../../assets/Images/No-Image.png';
+  mainImage: string = this.fallbackImage;
   selectedProduct: any = {};
-  noImagesFound = false;
-  selectedImage: string = this.mainImage;
+  noImagesFound = true;
+  selectedImage: string = this.fallbackImage;
   decryptedProductCode: string = '';
   selectedCategory: string = '';
 
-  constructor( public productService:ProductService,private cartService: CartService,private route: ActivatedRoute,private toastr: ToastrService) { }
+  constructor(
+    public productService: ProductService,
+    private cartService: CartService,
+    private route: ActivatedRoute,
+    private router: Router,
+    private toastr: ToastrService
+  ) {}
+
+  buyNow(productId: any): void {
+    const guestUserId = sessionStorage.getItem('guestUserId');
+    if (!guestUserId || !productId) {
+      this.router.navigate(['/viewCart']);
+      return;
+    }
+    this.cartService.addToCart(productId, guestUserId).subscribe({
+      next: () => {
+        this.cartService.updateCartCountFromServer(guestUserId);
+        this.router.navigate(['/viewCart']);
+      },
+      error: () => {
+        this.router.navigate(['/viewCart']);
+      }
+    });
+  }
   
 ngOnInit(): void {
   this.route.params.subscribe(params => {
@@ -133,22 +157,68 @@ onChangeSizechart(productName: string): void {
 
 loadProductDetails(productCode: string): void {
   this.productService.getProductByProductCode(productCode).subscribe(
-    (product) => {
-      this.selectedProduct = product;
-      // Check if the product has images
-      if (product.productImages && product.productImages.length > 0) {
-        this.mainImage = `data:image/png;base64,${product.productImages[0].images}`; 
-        this.selectedImage = this.mainImage;
-        this.noImagesFound = false;
+    (response) => {
+
+      const product = response?.data ?? response;
+
+      this.selectedProduct = product || {};
+
+      const images = product?.productImages || [];
+
+      if (images.length > 0 && images[0]?.images) {
+
+        const imageData = images[0].images;
+
+        let imageUrl = '';
+
+        // Prisma Buffer format
+        if (
+          imageData?.type === 'Buffer' &&
+          Array.isArray(imageData.data)
+        ) {
+          let binary = '';
+          const bytes = imageData.data;
+
+          for (let i = 0; i < bytes.length; i += 8192) {
+            binary += String.fromCharCode(...bytes.slice(i, i + 8192));
+          }
+
+          imageUrl = `data:image/jpeg;base64,${btoa(binary)}`;
+        }
+
+        // Base64 string format
+        else if (typeof imageData === 'string' && imageData.length > 0) {
+
+          imageUrl = imageData.startsWith('data:image/')
+            ? imageData
+            : `data:image/jpeg;base64,${imageData}`;
+
+        }
+
+        if (imageUrl) {
+          this.mainImage = imageUrl;
+          this.selectedImage = imageUrl;
+          this.noImagesFound = false;
+        } else {
+          this.setNoImageFound();
+        }
+
       } else {
-        this.noImagesFound = true;
-        this.mainImage = '../../../assets/Images/no-image-available.png'; 
+        this.setNoImageFound();
       }
+
     },
     (error) => {
       console.error('Error fetching product:', error);
+      this.setNoImageFound();
     }
   );
+}
+
+setNoImageFound(): void {
+  this.noImagesFound = true;
+  this.mainImage = this.fallbackImage;
+  this.selectedImage = this.fallbackImage;
 }
 
 changeMainImage(imagePath: string): void {

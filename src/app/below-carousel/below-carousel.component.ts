@@ -64,9 +64,8 @@ export class BelowCarouselComponent implements OnInit {
   }
   
 
-  onCategoryTypeClick(categoryTypeId: number): void {
-    this.selectedCategoryId = categoryTypeId; // Pass selected ID to child
-    // alert('Selected Category Type ID:'+ categoryTypeId);
+  onCategoryTypeClick(categoryTypeId: number | null): void {
+    this.selectedCategoryId = categoryTypeId;
   }
 
 

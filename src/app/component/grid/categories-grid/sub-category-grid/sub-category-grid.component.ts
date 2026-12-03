@@ -106,7 +106,7 @@ export class SubCategoryGridComponent implements OnInit {
   }
 
   getCategoryTypeName(categoryTypeId: number): string {
-    const categoryType = this.categoryTypes.find((ct) => ct.id === categoryTypeId);
+    const categoryType = this.categoryTypes.find((ct) => ct.categoryTypeId === categoryTypeId);
     return categoryType ? categoryType.typeName : 'Unknown';
   }
 

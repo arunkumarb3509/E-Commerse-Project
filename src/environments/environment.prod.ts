@@ -59,6 +59,8 @@ export const environment = {
    GET_CATEGORY_TYPES:`${URL}/getCategoryTypes`,
    UPDATE_MAIN_CATEGORY:`${URL}/updateMainCategory/`,
    UPDATE_SUB_CATEGORY:`${URL}/updateSubCategory/`,
+   DELETE_MAIN_CATEGORY:`${URL}/deleteMainCategory/`,
+   DELETE_SUB_CATEGORY:`${URL}/deleteSubCategory/`,
  },
 
 // CUSTOMER LOGIN URL'S
@@ -73,7 +75,10 @@ export const environment = {
 
   SELLER_DATA:{
    CREATE_BUSINESS_PROFILE:`${URL}/business-profile/`,
-   UPDATE_PROFILE:`${URL}/updateProfile/`
+   GET_BUSINESS_PROFILE:`${URL}/business-profile`,
+   UPDATE_PROFILE:`${URL}/updateProfile/`,
+   GET_DASHBOARD:`${URL}/seller/dashboard`,
+   GET_ORDERS:`${URL}/seller/orders`,
  },
 
 //  PRODUCT URL'S
@@ -81,7 +86,9 @@ export const environment = {
  PRODUCT:{
    CREATE_PRODUCT:`${URL}/product`,
    UPDATE_PRODUCT_BY_ID:`${URL}/updateProductById/`,
+   DELETE_PRODUCT_BY_ID:`${URL}/deleteProductById/`,
    GET_ALL_PRODUCT_DETAILS:`${URL}/getAllProductDetails`,
+   GET_SELLER_PRODUCTS:`${URL}/seller/products`,
    GET_PRODUCT_BY_ID:`${URL}/getProductById/`,
    CREATE_PRODUCT_IMAGE:`${URL}/uploadProductImage`,
    GET_PRODUCT_IMAGE_BY_ID:`${URL}/getProductImageById/`,
@@ -90,6 +97,7 @@ export const environment = {
    GET_PRODUCT_OFFER_BY_ID:`${URL}/products/getProductOffers/`,
    GET_PRODUCT_BY_CODE:`${URL}/productDetails/`,
    GET_ALL_PRODUCT_OFFER:`${URL}/products/getAllProductOffers`,
+   GET_ORDER_BY_ID:`${URL}/orders/`,
  },
 
  CHECKOUT:{

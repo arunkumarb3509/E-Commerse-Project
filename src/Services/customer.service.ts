@@ -51,8 +51,8 @@ private verifyToken: string | null = null;
     );
   }
 
-  signUpResendOTP(email: string): Observable<any> { 
-    return this.http.post<any>(this.environment.REGISTRATION.REGISTRATION_RESEND_OTP, email );
+  signUpResendOTP(email: string): Observable<any> {
+    return this.http.post<any>(this.environment.REGISTRATION.REGISTRATION_RESEND_OTP, { email });
   }
 
   // signUp(signup: Signup): Observable<any> {
@@ -81,8 +81,8 @@ private verifyToken: string | null = null;
     return this.http.post<any>(this.environment.LOGIN.LOGIN_SEND_OTP,{ email, password});
   }
 
-  signInResendOTP(email: string): Observable<any> { 
-    return this.http.post<any>(this.environment.LOGIN.LOGIN_RESEND_OTP, email );
+  signInResendOTP(email: string): Observable<any> {
+    return this.http.post<any>(this.environment.LOGIN.LOGIN_RESEND_OTP, { email });
   }
 
   // signInVerifyOTP(email: string, otp: string,guestUserId:string): Observable<any> {
@@ -96,14 +96,15 @@ private verifyToken: string | null = null;
   //   );
   // }
   signInVerifyOTP(email: string, otp: string, guestUserId: string): Observable<any> {
-  return this.http.post<any>(this.environment.LOGIN.LOGIN_VERIFY_OTP, { email, otp, guestUserId }).pipe(
-    tap(response => {
-      if (response.token) {
-        localStorage.setItem('authToken', response.token);
-      }
-    })
-  );
-}
+    return this.http.post<any>(this.environment.LOGIN.LOGIN_VERIFY_OTP, { email, otp, guestUserId }).pipe(
+      tap(response => {
+        if (response?.token) {
+          localStorage.setItem('authToken', response.token);
+          localStorage.setItem('jwt', response.token);
+        }
+      })
+    );
+  }
 
   forgotSendOtp(email: string): Observable<any> {  
     return this.http.post<any>(this.environment.FORGOT_PASSWORD.FORGOT_PASSWORD_SEND_OTP ,{ email });
@@ -134,6 +135,10 @@ private verifyToken: string | null = null;
 
   businessProfile(business_profile: Business_Profile): Observable<any> {
     return this.http.post<any>(this.environment.SELLER_DATA.CREATE_BUSINESS_PROFILE, business_profile);
+  }
+
+  getBusinessProfile(): Observable<any> {
+    return this.http.get<any>(this.environment.SELLER_DATA.GET_BUSINESS_PROFILE);
   }
 
    userLoggedInDetails(userId: number): Observable<any> {

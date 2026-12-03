@@ -32,6 +32,7 @@ import { AuthInterceptor } from '../interceptor/interceptors/auth.interceptor';
 import { NgChartsModule } from 'ng2-charts';
 import { WelcomeSellerComponent } from './private-page/dashboard/body/welcome-seller/welcome-seller.component';
 import { NgxSpinnerModule } from 'ngx-spinner';
+import { AiChatWidgetComponent } from './components/ai-chat-widget/ai-chat-widget.component';
 
 
 @NgModule({
@@ -54,6 +55,7 @@ import { NgxSpinnerModule } from 'ngx-spinner';
     ViewCartComponent,
     ProductImagesComponent,
     ProductOffersComponent,
+    AiChatWidgetComponent,
 
        
   ],

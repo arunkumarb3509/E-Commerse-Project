@@ -1,43 +1,101 @@
-@import "src/styles.scss";
+@import '../../styles/color.scss';
 
-* {
-    font-family: $forum-ff;
-     font-size: 15px;
+.ff-footer {
+  background: $slate-900;
+  color: $slate-300;
+  padding: 3.5rem 0 2.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  overflow-x: hidden;
+}
+
+.footer-brand {
+  display: inline-block;
+  margin-bottom: 1rem;
+}
+
+.footer-about {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: $slate-400;
+  margin-bottom: 1.25rem;
+  max-width: 340px;
+}
+
+.footer-social {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.social-pill {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: $slate-200;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  transition: var(--ff-transition);
+
+  &:hover {
+    background: $accent;
+    color: $text-inverse;
+    transform: translateY(-2px);
   }
-  
-footer{
-    background-color: $top-banner-bg;
-    color:$top-banner-color;
-    padding:41px;
 }
 
-p{
-    color:$footer-text;
-    text-align:justify ;
+.footer-heading {
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: $text-inverse;
+  margin-bottom: 1rem;
 }
 
-.mt5{
- margin-top: 10%;
-}
+.footer-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 
-.topBannerIcon{
-    font-size: 18px;
-    margin-left: 13px;
-    color:$top-banner-icon; 
-}
+  li {
+    margin-bottom: 0.55rem;
 
-.footerLogo{
-    width: 20%;
-}
+    a {
+      color: $slate-400;
+      font-size: 0.88rem;
+      text-decoration: none;
+      transition: var(--ff-transition);
 
-@media screen and (max-width:320px) {
-    .footerLogo{
-        width: 32%;
+      &:hover {
+        color: $emerald-400;
+      }
     }
+  }
 }
 
-@media screen and (max-width:768px) {
-    .footerLogo{
-        width: 22%;
+.footer-contact {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    margin-bottom: 0.7rem;
+    font-size: 0.86rem;
+    color: $slate-400;
+    line-height: 1.45;
+
+    i {
+      color: $emerald-400;
+      font-size: 1rem;
+      flex-shrink: 0;
+      margin-top: 2px;
     }
+  }
 }

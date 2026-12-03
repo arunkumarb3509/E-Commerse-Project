@@ -108,8 +108,7 @@ goToMyOrders() {
 
 
   clearUser(){
-    localStorage.clear();
-     window.location.href = '/customer-signIn';
+    this.userLoginService.logout('/customer-signIn');
   }
 
   

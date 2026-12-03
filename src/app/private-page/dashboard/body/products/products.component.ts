@@ -179,6 +179,7 @@ export class ProductsComponent implements OnInit {
     const selectedCategoryId = (event.target as HTMLSelectElement).value;
      const selectedCategory = this.mainCategories.find(category => category.categoryId == selectedCategoryId);
     if (!selectedCategoryId) {
+      this.spinner.hide();
       this.filteredSubCategories = [];
       this.productForm.patchValue({ SubCategoryName: '', categoryType: '' });
       return;
@@ -272,16 +273,18 @@ export class ProductsComponent implements OnInit {
     );
 
     if (selectedSubCategory) {
+      const catTypeObj = selectedSubCategory.categoryType;
       const typeInfo = selectedSubCategory.categoryTypeInfo;
-      if (typeInfo && typeInfo.typeName) {
-        this.selectedCategoryType = typeInfo.typeName;
-        this.selectedCategoryTypeId = typeInfo._id;
-        console.log("cat type id"+this.selectedCategoryTypeId);
-        
+      if (catTypeObj && catTypeObj.typeName) {
+        this.selectedCategoryType = catTypeObj.typeName;
+        this.selectedCategoryTypeId = String(catTypeObj.categoryTypeId);
         this.productForm.get('categoryType')?.setValue(this.selectedCategoryType);
-      } else if (selectedSubCategory.categoryType) {
-        // Fallback: numeric id exists but no populated info
-        this.selectedCategoryTypeId = selectedSubCategory.categoryType;
+      } else if (typeInfo && typeInfo.typeName) {
+        this.selectedCategoryType = typeInfo.typeName;
+        this.selectedCategoryTypeId = typeInfo._id || String(typeInfo.categoryTypeId);
+        this.productForm.get('categoryType')?.setValue(this.selectedCategoryType);
+      } else if (selectedSubCategory.categoryTypeId) {
+        this.selectedCategoryTypeId = String(selectedSubCategory.categoryTypeId);
         this.selectedCategoryType = 'N/A';
         this.productForm.get('categoryType')?.setValue('N/A');
       } else {
@@ -351,36 +354,31 @@ export class ProductsComponent implements OnInit {
       return;
     }
 
-     // 🔹 Extract selected SubCategoryId
-  let selectedSubCategoryId = this.productForm.value.subCategoryName;
-  if (!selectedSubCategoryId) {
-    // fallback if not selected but list available
-    selectedSubCategoryId = this.filteredSubCategories.length > 0
-      ? this.filteredSubCategories[0].subCategoryId
-      : null;
-  }
+    // Extract selected SubCategoryId (control name is SubCategoryName)
+    let selectedSubCategoryId = this.productForm.value.SubCategoryName;
+    if (!selectedSubCategoryId) {
+      selectedSubCategoryId = this.filteredSubCategories.length > 0
+        ? this.filteredSubCategories[0].subCategoryId
+        : null;
+    }
 
-  // 🔹 Find the selected subcategory object (to get type info)
-  const selectedSubCategory = this.filteredSubCategories.find(
-    s => String(s.subCategoryId) === String(selectedSubCategoryId)
-  );
+    // Find the selected subcategory object (to get type info)
+    const selectedSubCategory = this.filteredSubCategories.find(
+      s => String(s.subCategoryId) === String(selectedSubCategoryId)
+    );
 
-  // 🔹 Get the correct category type ID
-  let selectedCategoryTypeId = this.selectedCategoryTypeId;
-  if (!selectedCategoryTypeId && selectedSubCategory?.categoryTypeInfo?._id) {
-    selectedCategoryTypeId = selectedSubCategory.categoryTypeInfo._id;
-  }
-  console.log("alert 2 "+ this.selectedCategoryTypeId);
-  
+    // Get the correct category type ID
+    let selectedCategoryTypeId = this.selectedCategoryTypeId;
+    if (!selectedCategoryTypeId && selectedSubCategory?.categoryType?.categoryTypeId) {
+      selectedCategoryTypeId = String(selectedSubCategory.categoryType.categoryTypeId);
+    } else if (!selectedCategoryTypeId && selectedSubCategory?.categoryTypeId) {
+      selectedCategoryTypeId = String(selectedSubCategory.categoryTypeId);
+    }
 
-    if (this.productForm.valid) { 
-      // Map form values to product model dashboard/products/view-products
-      // this.product.categoryId = this.productForm.value.mainCategoryName || null;
-      // this.product.subCategoryId = this.productForm.value.SubCategoryName  || null;
-      // this.product.categoryTypeId = this.productForm.value.categoryType ??  this.selectedCategoryTypeId;
-      this.product.categoryId = this.productForm.value.mainCategoryName; // <-- string objectId
-      this.product.subCategoryId = this.productForm.value.subCategoryName; // <-- string objectId
-      this.product.categoryTypeId = this.selectedCategoryTypeId; // <-- string objectId
+    if (this.productForm.valid) {
+      this.product.categoryId = this.productForm.value.mainCategoryName;
+      this.product.subCategoryId = selectedSubCategoryId;
+      this.product.categoryTypeId = selectedCategoryTypeId;
       this.product.materialType = this.productForm.value.materialType;
       this.product.returnPolicy = this.productForm.value.returnPolicy;
       this.product.careInstructions = this.productForm.value.careInstructions;
@@ -412,7 +410,7 @@ export class ProductsComponent implements OnInit {
           if (response.message === 'Product added successfully') {
             this.toastr.success('Product details submitted successfully!');
             this.productForm.reset();
-            this.router.navigate(['/dashboard/products/view-products']);
+            this.router.navigate(['/fashionflair/dashboard/products/view-products']);
           } else {
             this.toastr.error('Failed to add product. Please try again.');
           }

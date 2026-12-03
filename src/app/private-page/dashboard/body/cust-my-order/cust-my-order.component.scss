@@ -1,2 +1,7 @@
-/* src/app/pages/my-orders/my-orders.component.scss */
-.list-group-item { cursor: pointer; border-radius: 8px; margin-bottom: 6px; }
+.ff-order-card {
+  cursor: pointer;
+  &:hover {
+    border-color: var(--ff-accent);
+    box-shadow: var(--ff-shadow-md);
+  }
+}

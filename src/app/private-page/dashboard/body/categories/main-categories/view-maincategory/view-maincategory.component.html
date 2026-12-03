@@ -1,45 +1,59 @@
-<!-- view-main category -->
-<div class="banner"><b>Main Categories</b></div>
-<div class="container">
-  <div class="card main-category-card col-12 col-xl-8 col-lg-10 col-md-10 col-sm-12 col-xs-12">
-    <div class="card-body">
-      <div class="bg-white">
-        <div class="d-flex">
-          <span class="text-left mb-5 form-heading-text">Edit Main Categories</span>
-        </div>
-        <form class="text-center row" [formGroup]="editMainCategoryForm" (ngSubmit)="onSubmit()">
-          <div class="col-12 col-lg-6">
-            <div class="input-group mb-3">
-              <span class="input-group-text">
-                <i class="fa fa-folder-open" aria-hidden="true"></i>
-              </span>
-              <div class="form-floating">
-                <input type="text" class="form-control border-outline" placeholder="Main Category Name"
-                  [ngClass]="{'is-invalid': editMainCategoryForm.get('MainCategoryName')?.invalid && editMainCategoryForm.get('MainCategoryName')?.touched}"
-                  formControlName="MainCategoryName" required />
-                <label for="MainCategoryName">Main Category Name</label>
-              </div>
-            </div>
-          </div>
+<div class="banner">
+  <div class="d-flex align-items-center gap-3">
+    <a class="back-pill" routerLink="/fashionflair/dashboard/view-main-categories" title="Back to Main Categories">
+      <i class="bi bi-arrow-left"></i>
+    </a>
+    <div>
+      <h1>Edit Main Category</h1>
+      <p class="banner-subtitle">Update category name or description for your store catalog</p>
+    </div>
+  </div>
+</div>
 
-          <div class="col-12 col-lg-6">
-            <div class="input-group mb-3">
-              <span class="input-group-text">
-                <i class="fa fa-align-left" aria-hidden="true"></i>
-              </span>
-              <textarea class="form-control border-outline" id="mainDescription" placeholder="Description"
-                formControlName="mainDescription" rows="4"></textarea>
-            </div>
-          </div>
-
-          <!-- Button Section -->
-          <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-            <button class="btn" type="submit" [disabled]="editMainCategoryForm.invalid">Submit</button>
-            <button class="btn" type="button" routerLink="/dashboard">Cancel</button>
-          </div>
-        </form>
-
+<div class="cat-page">
+  <div class="app-card cat-form-card">
+    <div class="cat-card-header">
+      <span class="cat-icon"><i class="bi bi-pencil-square"></i></span>
+      <div>
+        <h5>Category Details</h5>
+        <p>Changes will reflect immediately across your subcategories and products</p>
       </div>
     </div>
+
+    <form [formGroup]="editMainCategoryForm" (ngSubmit)="onSubmit()" novalidate>
+      <div class="row g-3">
+        <div class="col-12 col-lg-5">
+          <label class="form-label" for="editMainCategoryName">Main Category Name <span class="text-danger">*</span></label>
+          <input
+            id="editMainCategoryName"
+            type="text"
+            class="form-control"
+            placeholder="Main Category Name"
+            formControlName="MainCategoryName"
+            [ngClass]="{'is-invalid': editMainCategoryForm.get('MainCategoryName')?.invalid && editMainCategoryForm.get('MainCategoryName')?.touched}"
+            required
+          />
+          <div class="invalid-feedback">Main category name is required.</div>
+        </div>
+
+        <div class="col-12 col-lg-7">
+          <label class="form-label" for="editMainDescription">Description</label>
+          <textarea
+            id="editMainDescription"
+            class="form-control"
+            placeholder="Description"
+            formControlName="mainDescription"
+            rows="3"
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="cat-form-actions">
+        <button class="btn-app-outline" type="button" routerLink="/fashionflair/dashboard/view-main-categories">Cancel</button>
+        <button class="btn-app-primary" type="submit" [disabled]="editMainCategoryForm.invalid">
+          <i class="bi bi-check2-circle"></i> Update Category
+        </button>
+      </div>
+    </form>
   </div>
 </div>

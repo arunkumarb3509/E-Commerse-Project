@@ -29,6 +29,7 @@ export class ProductService {
 
   productId = new BehaviorSubject<number>(this.getStoredProductId());
   categoryTypeId = new BehaviorSubject(0);
+  searchQuery = new BehaviorSubject<string>('');
 
   constructor(private http: HttpClient) {
     this.productId.subscribe((id) => {
@@ -90,10 +91,29 @@ export class ProductService {
   }
 
   getAllProductDetails(): Observable<any> {
-    // const headers = this.getHeaders();
-    // return this.http.get<any>(this.getAllProductDetailsUrl, { headers });
     return this.http.get<any>(this.environment.PRODUCT.GET_ALL_PRODUCT_DETAILS);
+  }
 
+  getSellerProducts(): Observable<any> {
+    return this.http.get<any>(this.environment.PRODUCT.GET_SELLER_PRODUCTS);
+  }
+
+  deleteProduct(productId: number): Observable<any> {
+    return this.http.delete<any>(this.environment.PRODUCT.DELETE_PRODUCT_BY_ID + productId);
+  }
+
+  getSellerDashboard(): Observable<any> {
+    return this.http.get<any>(this.environment.SELLER_DATA.GET_DASHBOARD);
+  }
+
+  getSellerOrders(): Observable<any> {
+    return this.http.get<any>(this.environment.SELLER_DATA.GET_ORDERS);
+  }
+
+  resetState(): void {
+    this.productId.next(0);
+    this.categoryTypeId.next(0);
+    sessionStorage.removeItem('selectedProductId');
   }
 
   getProductById(productId: number): Observable<any> {

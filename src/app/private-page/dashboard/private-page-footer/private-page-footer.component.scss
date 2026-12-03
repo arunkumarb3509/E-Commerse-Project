@@ -1,19 +1,5 @@
-@import "src/styles.scss";
-
-.footer {
-  background-color: $top-banner-icon;
-  padding: 10px;
-  display: flex;
-  justify-content: center;
-  position: fixed;
-  left: 0px;
-  bottom: 0px;
-  width: 100%;
+.ff-private-footer {
+  background: var(--ff-surface);
+  border-top: 1px solid var(--ff-border);
+  padding: 12px 24px;
 }
-
-@media (max-width: 768px) {
-  .footer {
-    z-index: 1;
-  }
-}
-

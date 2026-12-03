@@ -1,120 +1,161 @@
-<!-- Product Details Page -->
-<div class="product-container-alt" *ngIf="selectedProduct">
-  <ul class="breadcrumb">
-    <li><a href="#">{{selectedProduct.mainCategory?.categoryName}}</a></li>
-    <li><a href="#">{{selectedProduct.subcategory?.subCategoryName}}</a></li>
-    <li><a href="#">{{selectedProduct.categoryType?.typeName}}</a></li>
-    <li><a href="#">{{selectedProduct.productName}}</a></li>
-  </ul>
+<div class="container py-4" *ngIf="selectedProduct && selectedProduct.productName">
+  <!-- Breadcrumb -->
+  <nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb small mb-0">
+      <li class="breadcrumb-item"><a routerLink="/">Home</a></li>
+      <li class="breadcrumb-item" *ngIf="selectedProduct.mainCategory?.categoryName">{{ selectedProduct.mainCategory.categoryName }}</li>
+      <li class="breadcrumb-item" *ngIf="selectedProduct.subcategory?.subCategoryName">{{ selectedProduct.subcategory.subCategoryName }}</li>
+      <li class="breadcrumb-item active" aria-current="page">{{ selectedProduct.productName }}</li>
+    </ol>
+  </nav>
 
-  <div class="product-content-alt">
-    <!-- Product Images Section -->
-    <div class="product-images-alt">
-      <div class="main-image-container-alt">
-        <img [src]="mainImage" alt="Main Product Image" class="main-image-alt" />
+  <div class="app-card p-3 p-md-4">
+    <div class="row g-4">
+      <!-- Product Gallery -->
+      <div class="col-lg-6">
+        <div class="ff-gallery-main mb-3">
+          <img [src]="mainImage" [alt]="selectedProduct.productName" class="img-fluid" />
+        </div>
+
+        
+<div class="ff-thumb-row" *ngIf="!noImagesFound && selectedProduct?.productImages?.length > 0">
+
+  <button
+    type="button"
+    class="ff-thumb-btn"
+    *ngFor="let image of selectedProduct.productImages"
+    [class.selected]="('data:image/jpeg;base64,' + image.images) === selectedImage"
+    (click)="changeMainImage('data:image/jpeg;base64,' + image.images)"
+  >
+    <img
+      [src]="'data:image/jpeg;base64,' + image.images"
+      alt="Thumbnail"
+      (error)="noImagesFound = true; mainImage = fallbackImage; selectedImage = fallbackImage"
+    />
+  </button>
+
+</div>
+
+        <ng-template #noImageTemplate>
+          <p class="text-muted small">No additional product images available.</p>
+        </ng-template>
       </div>
 
-      <!-- Thumbnails -->
-      <div class="thumbnail-container-alt" *ngIf="!noImagesFound; else noImageTemplate">
-        <img *ngFor="let image of selectedProduct.productImages" [src]="'data:image/png;base64,' + image.images"
-          [class.selected]="('data:image/png;base64,' + image.images) === selectedImage" alt="Thumbnail"
-          class="thumbnail-alt" (click)="changeMainImage('data:image/png;base64,' + image.images)" />
-      </div>
+      <!-- Product Details -->
+      <div class="col-lg-6 d-flex flex-column justify-content-between">
+        <div>
+          <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+            <span class="app-badge badge-info">{{ selectedProduct.brand || 'FashionFlair' }}</span>
+            <span class="app-badge" [ngClass]="selectedProduct.stockQuantity > 0 ? 'badge-success' : 'badge-danger'">
+              {{ selectedProduct.availability || (selectedProduct.stockQuantity > 0 ? 'In Stock' : 'Out of Stock') }}
+            </span>
+          </div>
 
-      <!-- No Image Available -->
-      <ng-template #noImageTemplate>
-        <p class="text-danger">No images available for this product.</p>
-      </ng-template>
-    </div>
+          <h1 class="h2 fw-bold mb-2">{{ selectedProduct.productName }}</h1>
 
-    <!-- Product Details -->
-    <div class="product-details-alt">
-      <h1 class="product-name-alt">{{selectedProduct.productName}}</h1>
-      <p class="product-brand-alt">Brand: <span>{{selectedProduct.brand}}</span></p>
-      <p class="product-price-alt">Price: <span>{{selectedProduct.price}}</span></p>
-      <p class="product-stock-alt">Availability: <span>{{selectedProduct.availability}}</span></p>
-      <p class="product-material-alt">Material: <span>{{selectedProduct.materialType}}</span></p>
-      <p class="product-material-alt">Care Instructions:
-        <span>{{selectedProduct.seoInformation.careInstructions}}</span>
-      </p>
-      <p class="product-description-alt">Description: <span>{{selectedProduct.productDescription}}</span></p>
-      <p class="product-dimension-alt">Dimensions:
-        <span>{{selectedProduct.shippingInformation.dimensions}}</span>
-      </p>
-      <p class="product-weight-alt">Weight: <span>{{selectedProduct.shippingInformation.weight.$numberDecimal}}</span></p>
-
-      <!-- Size & Size Chart Row -->
-      <div class="selectors-alt d-flex align-items-center">
-        <p class="size mb-0 me-3">
-          Sizes: <span>{{selectedProduct.productSizes[0].sizeId}}</span>
-        </p>
-
-        <!-- Size Chart Button -->
-        <button type="button" class="btn btn-link p-0 text-decoration-none d-flex align-items-center"
-          data-bs-toggle="modal" data-bs-target="#sizeChartModal"
-          (click)="onChangeSizechart(selectedProduct.mainCategory.categoryName)">
-          <i class="fa fa-info-circle me-1" aria-hidden="true"></i>
-          <span>Size Chart</span>
-        </button>
-      </div>
-
-
-      <!-- Size Chart Modal -->
-      <div class="modal fade" id="sizeChartModal" tabindex="-1" aria-labelledby="sizeChartModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-          <div class="modal-content">
-            <div class="modal-header">
-              <h5 class="modal-title" id="sizeChartModalLabel">Size Chart for {{selectedProduct.mainCategory.categoryName}}</h5>
-              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          <!-- Price & Offers -->
+          <div class="ff-detail-price-box p-3 rounded-3 mb-3">
+            <div class="d-flex align-items-baseline gap-2 flex-wrap">
+              <ng-container *ngIf="selectedProduct.productOffers?.length > 0; else regularPrice">
+                <span class="h3 fw-bold mb-0 text-dark">₹{{ selectedProduct.productOffers[0].discountPrice }}</span>
+                <del class="text-muted">₹{{ selectedProduct.price }}</del>
+                <span class="app-badge badge-danger">{{ selectedProduct.productOffers[0].discountPercentage }}% OFF</span>
+              </ng-container>
+              <ng-template #regularPrice>
+                <span class="h3 fw-bold mb-0 text-dark">₹{{ selectedProduct.price }}</span>
+              </ng-template>
             </div>
-            <div class="modal-body">
-              <!-- Size Chart Component -->
-              <app-product-size [selectedCategory]="selectedCategory"></app-product-size>
+            <p class="small text-success mb-0 mt-1" *ngIf="selectedProduct.productOffers?.length > 0">
+              <i class="bi bi-tag-fill me-1"></i> {{ selectedProduct.productOffers[0].offerName }}
+            </p>
+          </div>
+
+          <p class="text-secondary mb-3">{{ selectedProduct.productDescription }}</p>
+
+          <!-- Sizes + Size Chart -->
+          <div class="mb-3" *ngIf="selectedProduct.productSizes?.length > 0">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="fw-semibold small">Available Sizes</span>
+              <button
+                type="button"
+                class="btn btn-link btn-sm p-0 fw-semibold"
+                data-bs-toggle="modal"
+                data-bs-target="#sizeChartModal"
+                (click)="onChangeSizechart(selectedProduct.mainCategory?.categoryName)"
+              >
+                <i class="bi bi-rulers me-1"></i> Size Chart
+              </button>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <span *ngFor="let s of selectedProduct.productSizes" class="ff-size-chip">
+                {{ s.sizeId }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Specifications -->
+          <div class="ff-spec-grid mt-3">
+            <div class="ff-spec-item" *ngIf="selectedProduct.materialType">
+              <small class="text-muted d-block">Material</small>
+              <strong>{{ selectedProduct.materialType }}</strong>
+            </div>
+            <div class="ff-spec-item" *ngIf="selectedProduct.seoInformation?.careInstructions">
+              <small class="text-muted d-block">Care</small>
+              <strong>{{ selectedProduct.seoInformation.careInstructions }}</strong>
+            </div>
+            <div class="ff-spec-item" *ngIf="selectedProduct.shippingInformation?.dimensions">
+              <small class="text-muted d-block">Dimensions</small>
+              <strong>{{ selectedProduct.shippingInformation.dimensions }}</strong>
+            </div>
+            <div class="ff-spec-item" *ngIf="selectedProduct.shippingInformation?.weight">
+              <small class="text-muted d-block">Weight</small>
+              <strong>{{ selectedProduct.shippingInformation.weight?.$numberDecimal ?? selectedProduct.shippingInformation.weight }}</strong>
             </div>
           </div>
         </div>
+
+        <!-- Actions -->
+        <div class="mt-4 pt-3 border-top">
+          <div *ngIf="selectedProduct.addedToCart" class="text-success small fw-semibold mb-2">
+            <i class="bi bi-check-circle-fill me-1"></i> Added to Cart
+          </div>
+          <div class="d-flex gap-3 flex-wrap">
+            <button
+              type="button"
+              class="btn-app-primary flex-grow-1 py-2.5"
+              [disabled]="selectedProduct.addedToCart"
+              (click)="addToCart(selectedProduct.productId); $event.stopPropagation()"
+            >
+              <i class="bi bi-bag-plus"></i>
+              {{ selectedProduct.addedToCart ? 'Added to Cart' : 'Add to Cart' }}
+            </button>
+
+            <button
+              type="button"
+              class="btn-app-accent flex-grow-1 py-2.5"
+              (click)="buyNow(selectedProduct.productId)"
+            >
+              <i class="bi bi-lightning-charge"></i> Buy Now
+            </button>
+          </div>
+        </div>
       </div>
-      
+    </div>
+  </div>
+</div>
 
-      <!-- <p class="product-offers-alt">Offers: 
-        <span>Get {{selectedProduct.price}} off on your first purchase!</span></p>
-      <p class="product-delivery-alt">Delivery: 
-        <span class="delivery-time">Delivered within 2-4 days</span></p> -->
-
-      <p class="product-offers-alt" *ngIf="selectedProduct.productOffers?.length > 0; else noOffer">
-        Offers:
-        <span>
-          <!-- Get ₹{{ selectedProduct.productOffers[0].discountPrice }} off on your first purchase! -->
-           Get {{ selectedProduct.productOffers[0].discountPercentage }}% OFF
-          ({{ selectedProduct.productOffers[0].status }})
-        </span>
-      </p>
-
-      <ng-template #noOffer>
-        <p class="product-offers-alt no-offer">Offers:
-          <span>No offers available</span>
-        </p>
-      </ng-template>
-
-      <!-- <p class="product-delivery-alt">
-          Delivery:
-          <span class="delivery-time">Delivered within 2-4 days</span>
-        </p> -->
-
-
-      <!-- Success Message -->
-      <div *ngIf="selectedProduct.addedToCart" class="text-success mb-2">
-        <i class="bi bi-check-circle-fill"></i> Added to Cart
+<!-- Size Chart Modal -->
+<div class="modal fade" id="sizeChartModal" tabindex="-1" aria-labelledby="sizeChartModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="sizeChartModalLabel">
+          Size Chart {{ selectedProduct?.mainCategory?.categoryName ? '— ' + selectedProduct.mainCategory.categoryName : '' }}
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-
-      <!-- Buttons -->
-      <div class="buttons-alt">
-        <button class="add-to-cart-alt" [disabled]="selectedProduct.addedToCart"
-          (click)="addToCart(selectedProduct.productId);$event.stopPropagation()">
-          {{ selectedProduct.addedToCart ? 'Go to Cart' : 'Add to Cart' }}
-        </button>
-
-        <button class="buy-now-alt">Buy Now</button>
+      <div class="modal-body">
+        <app-product-size [selectedCategory]="selectedCategory"></app-product-size>
       </div>
     </div>
   </div>

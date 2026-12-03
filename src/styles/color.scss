@@ -1,322 +1,204 @@
+// ========================================================
+// FashionFlair Global Design Tokens (SCSS + CSS Variables)
+// ========================================================
 
-// $green-color:rgb(8, 71, 22);
-// $top-banner-bg:$green-color;
+// ---------- Brand Palette ----------
+$primary-color: #0f172a;
+$primary-hover: #1e293b;
+$secondary-color: #334155;
+$accent-color: #059669;
+$accent-hover: #047857;
+$accent-soft: #ecfdf5;
+$gold-accent: #f59e0b;
 
+// ---------- Surfaces & Neutrals ----------
+$bg-canvas: #f8fafc;
+$surface-color: #ffffff;
+$surface-muted: #f1f5f9;
+$border-color: #e2e8f0;
+$border-strong: #cbd5e1;
+$text-primary: #0f172a;
+$text-secondary: #475569;
+$text-muted: #64748b;
 
-// $white-color:aliceblue;
-// $top-banner-color:$white-color;
+// ---------- Semantic Colors ----------
+$success-color: #16a34a;
+$warning-color: #d97706;
+$danger-color: #dc2626;
+$info-color: #0284c7;
 
-// $yellow-color:rgb(246, 193, 71);
-// $top-banner-icon:$yellow-color;
+// ---------- Extended Design Scale & Token Aliases ----------
+$slate-100: #f1f5f9;
+$slate-200: #e2e8f0;
+$slate-300: #cbd5e1;
+$slate-400: #94a3b8;
+$slate-700: #334155;
+$slate-800: #1e293b;
+$slate-900: #0f172a;
 
-// $light-white:rgba(255, 255, 255, 0.68);
-// $footer-text:$light-white;
+$emerald-400: #34d399;
+$emerald-500: #10b981;
+$emerald-600: #059669;
 
-// $red-color:#d3321d;
-// $categories-title:$red-color;
+$amber-50: #fffbeb;
+$amber-500: #f59e0b;
 
-// $below-carousel-title:$red-color;
+$accent: $accent-color;
+$accent-dark: $accent-hover;
+$accent-light: $accent-soft;
+$surface: $surface-color;
+$bg-page: $bg-canvas;
+$text-inverse: #ffffff;
+$danger: $danger-color;
+$danger-light: #fef2f2;
 
-// $light-grey:rgb(222 228 195);
-// $nav-bg-color:$light-grey;
+$font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+$font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-// $content-color:rgba(16, 1, 1, 0.96);
-// $signUp-content-color:$content-color;
+$radius-sm: 6px;
+$radius-md: 10px;
+$radius-lg: 16px;
+$radius-xl: 20px;
+$radius-pill: 9999px;
 
-// $strikeout-line:rgb(235, 38, 38);
-// $price-delete-line-color:$strikeout-line;
+$shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+$shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
+$shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+$shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.12);
+$shadow-xl: 0 24px 48px rgba(15, 23, 42, 0.18);
 
-// $red-color:red;
-// $global-red-color:$red-color;
+// ---------- Legacy Token Compatibility Aliases ----------
+$green-color: $primary-color;
+$white-color: #ffffff;
+$yellow-color: $gold-accent;
+$light-white: rgba(255, 255, 255, 0.78);
+$red-color: $danger-color;
+$light-grey: $surface-muted;
+$content-color: $text-primary;
+$strikeout-line: #94a3b8;
+$carousel-indicators-btn-bg: #ffffff;
+$signup-bg: $surface-color;
+$checkBox-input-checked-bg: $accent-color;
+$sales-price-bg: #eff6ff;
 
-// $signup-bg:rgb(222 228 195); 
-// $signup-card-bg:$signup-bg;
+$forum-ff: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-// $carousel-indicators-btn-bg:#fff;
-// //all font
+$addToCard-icon-color: #ffffff;
+$addToCard-icon-hover: #34d399;
 
-// $forum-ff: Verdana, Geneva, Tahoma, sans-serif;
-// // $font-size:18px;
+$nav-bg-color: $surface-color;
+$breadcrumb-text-color: $accent-color;
+$navbarDropdown-hover-bg: $surface-muted;
+$navbarDrodown-iten-active: #e2e8f0;
 
+$top-banner-bg: $primary-color;
+$top-banner-color: #f8fafc;
+$top-banner-icon: #34d399;
+$confirmButton: $accent-color;
+$cancelButton: $danger-color;
 
-// // button
-// $dark-green-color:rgb(8, 71, 22);
-// $button-yellow-color:rgb(246, 193, 71);
-// $confirmButton:  #28a745;
-// $cancelButton: #dc3545;
-// $global-grid-header-bg:rgb(237, 242, 216);
-// $discount-batch-bg:#ff6347;
-// $light-green:rgb(222, 228, 195);
-// $signUp-text-color:#0c0101;
-// $buyNow-button:#4caf50;
-// $buyNow-button-hover:#3e8e41;
-// $addToCard-button:#ff9800;
-// $addToCard-button-hover:#e68900;
-// $grid-confirmDialog-bg:rgba(0, 0, 0, 0.5);
-// $grid-confirmDialog-content:rgba(0, 0, 0, 0.2);
-// $discount-price-color:#b12704;
-// $shopNow-button-hover:#0056b3;
-// $viewCart-originalPrice-color:#888;
-// $addToCard-icon-hover:#11dde1;
-// $addToCard-icon-color:#f8f9fa;
-// $border-outline-color:#a7a6a6;
-// $productSize-body-bg:#f9f9f9;
-// $productSize-table-th-bg:#dae9b0;
-// $productSize-table-tr-hover-bg:#f1f1f1;
-// $productImage-container-bg:#ffffff;
-// $productImage-container-boxShadow:rgba(0, 0, 0, 0.1);
-// $green-icon-color:#28a745;
-// $addOffer-icon-hover:#218838;
-// $checkBox-input-checked-bg:#0d6efd;
-// $is-invalid-focusColor:rgba(220, 53, 69, 0.25);
-// $is-invalid-boxShadow:rgba(255, 68, 51, 0.5);
-// $dashboardText-bg:#A9BA9D;
-// $sidebar-color:#ACE1AF;
-// $sidebarList-hover-bg:#4F7942;
-// $sidebarList-active-bg:#92aa51;
-// $sidebarSubList-bg:#8F9779;
-// $search-input-border:#e5e7eb;
-// $search-input-boxShadow:rgba(5, 150, 105, 0.25);
-// $notification-batch-bg:#ef4444;
-// $dashboard-text-hover-color:rgb(248, 248, 255);
-// $privatePage-goBack-icon-color:#6b6b6b;
-// $navbarDrodown-iten-active:#e9ecef;
-// $breadcrumb-text-color:#007bff;
-// $sales-price-bg:#e3f2fd;
-// $light-black:#555;
-// $light-black-333:#333;
-// $light-black-000:#000;
-// $ccc:#ccc;
-// $ddd:#ddd;
+$footer-text: #cbd5e1;
+$carousel-caption-bg: rgba(15, 23, 42, 0.55);
 
-
-// // global colors
-// $green:green;
-// $black:black;
-// $white:white;
-// $darkblue:darkblue;
-// $grey:grey;
-// $red:red;
-// $yellowgreen:yellowgreen;
-// $hotpink:hotpink;
-// $darkred:darkred;
-// $aqua:aqua;
-// $whitesmoke:whitesmoke;
-// $aliceblue:aliceblue;
-
-
-// $is-invalid-borderColor:$cancelButton;
-// $navbarDropdown-hover-bg:$addToCard-icon-color;
-// $bannerBackground-color:$dashboardText-bg;
-// $sidebarBackground-color:$dashboardText-bg;
-// $addOffer-icon-color:$green-icon-color;
-// $addImage-icon-color:$green-icon-color;
-// $toast-success-bg:$green-icon-color;
-// $toast-error-bg:$cancelButton;
-// $viewMoreProduct-container-bg:$productImage-container-bg;
-// $productOffer-card-border:$border-outline-color;
-// $productImage-card-border:$border-outline-color;
-// $input-border-outline-color:$border-outline-color;
-// $viewCart-discountPrice-color:$discount-price-color;
-// $button-bg-color:$dark-green-color;
-// $button-text-color:$button-yellow-color;
-// $grid-table-bg:$global-grid-header-bg;
-// $addToCard-discount-batch-bg:$discount-batch-bg;
-// $form-container-bg:$light-green;
-// $product-details-buyNow-button:$buyNow-button;
-// $product-details-buyNow-button-hover:$buyNow-button-hover;
-// $product-details-addToCard-button-bg:$addToCard-button;
-// $product-details-addToCard-button-bg-hover:$addToCard-button-hover;
-// $mainCategoryGrid-confirmDialog-bg:$grid-confirmDialog-bg;
-// $mainCategoryGrid-confirmDialog-content:$grid-confirmDialog-content;
-
-// /* Confirmation Dialog Styles(main category -delete) */
-// $private-page-mainCategory-delete-confirm-btn:$confirmButton;
-// $private-page-mainCategory-delete-cancel-btn:$cancelButton;
-
-
-// // caurosel page
-// $carousel-caption-bg: rgba(0, 0, 0, 0.4);
-
-// ============================
-// 🎨 GLOBAL VARIABLES
-// ============================
-
-// ---------- Colors ----------
-$green-color: rgb(8, 71, 22);
-$white-color: aliceblue;
-$yellow-color: rgb(246, 193, 71);
-$light-white: rgba(255, 255, 255, 0.68);
-$red-color: #d3321d;
-$light-grey: rgb(222 228 195);
-$content-color: rgba(16, 1, 1, 0.96);
-$strikeout-line: rgb(235, 38, 38);
-$carousel-indicators-btn-bg: #fff;
-$signup-bg: $light-grey;
-$checkBox-input-checked-bg:#0d6efd;
-$sales-price-bg:#e3f2fd;
-
-// ---------- Font ----------
-$forum-ff: Verdana, Geneva, Tahoma, sans-serif;
-// $font-size:18px;
-
-// Add to Cart
-$addToCard-icon-color: #f8f9fa;
-$addToCard-icon-hover: #11dde1;
-
-// ============================
-// 🌍 PUBLIC PAGE (Navbar, Header, Footer, Carousel, Products, Add to Cart, View Cart, Copy Rights)
-// ============================
-
-// Navbar
-$nav-bg-color: $light-grey;
-$breadcrumb-text-color: #007bff;
-$navbarDropdown-hover-bg: $addToCard-icon-color;
-$navbarDrodown-iten-active: #e9ecef;
-
-// Header / Top Banner
-$top-banner-bg: $green-color;
-$top-banner-color: $white-color;
-$top-banner-icon: $yellow-color;
-$confirmButton:  #28a745;
-$cancelButton: #dc3545;
-
-// Footer
-$footer-text: $light-white;
-
-// Carousel
-$carousel-caption-bg: rgba(0, 0, 0, 0.4);
-
-// Products & Details
-$categories-title: $red-color;
-$below-carousel-title: $red-color;
-$signUp-content-color: $content-color;
-$signUp-text-color: #0c0101;
-$signup-card-bg: $signup-bg;
+$categories-title: $text-primary;
+$below-carousel-title: $text-primary;
+$signUp-content-color: $text-primary;
+$signUp-text-color: $text-primary;
+$signup-card-bg: $surface-color;
 
 $price-delete-line-color: $strikeout-line;
-$global-red-color: red;
-$discount-price-color: #b12704;
-$viewCart-originalPrice-color: #888;
-$viewCart-discountPrice-color: $discount-price-color;
-$discount-batch-bg: #ff6347;
-$addToCard-discount-batch-bg: $discount-batch-bg;
+$global-red-color: $danger-color;
+$discount-price-color: $accent-hover;
+$viewCart-originalPrice-color: $text-muted;
+$viewCart-discountPrice-color: $accent-hover;
+$discount-batch-bg: $danger-color;
+$addToCard-discount-batch-bg: $danger-color;
 
-$productSize-body-bg: #f9f9f9;
-$productSize-table-th-bg: #dae9b0;
-$productSize-table-tr-hover-bg: #f1f1f1;
-$border-outline-color:#a7a6a6;
+$productSize-body-bg: $bg-canvas;
+$productSize-table-th-bg: $surface-muted;
+$productSize-table-tr-hover-bg: #f8fafc;
+$border-outline-color: $border-color;
 
-$productImage-container-bg: #ffffff;
-$productImage-container-boxShadow: rgba(0, 0, 0, 0.1);
-$productOffer-card-border: $border-outline-color;
-$productImage-card-border: $border-outline-color;
+$productImage-container-bg: $surface-color;
+$productImage-container-boxShadow: rgba(15, 23, 42, 0.08);
+$productOffer-card-border: $border-color;
+$productImage-card-border: $border-color;
+$viewMoreProduct-container-bg: $surface-color;
 
-$viewMoreProduct-container-bg: $productImage-container-bg;
+$dark-green-color: $primary-color;
+$button-yellow-color: #ffffff;
+$button-bg-color: $primary-color;
+$button-text-color: #ffffff;
+$buyNow-button: $accent-color;
+$buyNow-button-hover: $accent-hover;
+$addToCard-button: $primary-color;
+$addToCard-button-hover: $primary-hover;
+$shopNow-button-hover: $accent-hover;
+$dashboardText-bg: #ffffff;
 
-// Buttons
-$dark-green-color: rgb(8, 71, 22);
-$button-yellow-color: rgb(246, 193, 71);
-$button-bg-color: $dark-green-color;
-$button-text-color: $button-yellow-color;
-$buyNow-button: #4caf50;
-$buyNow-button-hover: #3e8e41;
-$addToCard-button: #ff9800;
-$addToCard-button-hover: #e68900;
-$shopNow-button-hover: #0056b3;
-$dashboardText-bg:#A9BA9D;
+$product-details-buyNow-button: $accent-color;
+$product-details-buyNow-button-hover: $accent-hover;
+$product-details-addToCard-button-bg: $primary-color;
+$product-details-addToCard-button-bg-hover: $primary-hover;
 
-$product-details-buyNow-button: $buyNow-button;
-$product-details-buyNow-button-hover: $buyNow-button-hover;
-$product-details-addToCard-button-bg: $addToCard-button;
-$product-details-addToCard-button-bg-hover: $addToCard-button-hover;
-
-
-
-// Copy Rights
 $copyright-color: $footer-text;
 
+// Private / Seller Dashboard Tokens
+$sidebar-color: #0f172a;
+$sidebarList-hover-bg: rgba(255, 255, 255, 0.08);
+$sidebarList-active-bg: $accent-color;
+$sidebarSubList-bg: rgba(15, 23, 42, 0.4);
+$sidebarBackground-color: $primary-color;
 
-// ============================
-// 🔒 PRIVATE PAGE (Sidebar, Header, Footer, Categories, Product, Offers, Images)
-// ============================
+$bannerBackground-color: $surface-color;
+$dashboard-text-hover-color: #ffffff;
 
-// Sidebar
-$sidebar-color: #ACE1AF;
-$sidebarList-hover-bg: #4F7942;
-$sidebarList-active-bg: #92aa51;
-$sidebarSubList-bg: #8F9779;
-$sidebarBackground-color: $dashboardText-bg;
+$grid-confirmDialog-bg: rgba(15, 23, 42, 0.55);
+$grid-confirmDialog-content: rgba(15, 23, 42, 0.25);
+$light-green: $surface-color;
+$global-grid-header-bg: $surface-muted;
 
-// Private Header/Footer
-$bannerBackground-color: $dashboardText-bg;
-$dashboardText-bg: #A9BA9D;
-$dashboard-text-hover-color: rgb(248, 248, 255);
-
-// Confirmation Dialog
-$grid-confirmDialog-bg: rgba(0, 0, 0, 0.5);
-$grid-confirmDialog-content: rgba(0, 0, 0, 0.2);
-$light-green:rgb(222, 228, 195);
-$global-grid-header-bg: rgb(237, 242, 216);
-
-// Categories (Main, Sub)
 $mainCategoryGrid-confirmDialog-bg: $grid-confirmDialog-bg;
 $mainCategoryGrid-confirmDialog-content: $grid-confirmDialog-content;
-$private-page-mainCategory-delete-confirm-btn: $confirmButton;
-$private-page-mainCategory-delete-cancel-btn: $cancelButton;
+$private-page-mainCategory-delete-confirm-btn: $danger-color;
+$private-page-mainCategory-delete-cancel-btn: $secondary-color;
 
-// Product (Create, View, View More)
-$form-container-bg: $light-green;
-$grid-table-bg: $global-grid-header-bg;
-$green-icon-color: #06bc2d;
+$form-container-bg: $surface-color;
+$grid-table-bg: $surface-muted;
+$green-icon-color: $accent-color;
 
+$addOffer-icon-color: $accent-color;
+$addOffer-icon-hover: $accent-hover;
+$addImage-icon-color: $accent-color;
 
-// Product Offer
-$addOffer-icon-color: $green-icon-color;
-$addOffer-icon-hover: #218838;
+$notification-batch-bg: $danger-color;
+$toast-success-bg: $success-color;
+$toast-error-bg: $danger-color;
 
-// Product Image
-$addImage-icon-color: $green-icon-color;
+$search-input-border: $border-color;
+$search-input-boxShadow: rgba(5, 150, 105, 0.18);
+$input-border-outline-color: $border-strong;
+$is-invalid-borderColor: $danger-color;
+$is-invalid-focusColor: rgba(220, 38, 38, 0.2);
+$is-invalid-boxShadow: rgba(220, 38, 38, 0.25);
 
-// Notifications & Toast
-$notification-batch-bg: #ef4444;
-$toast-success-bg: $green-icon-color;
-$toast-error-bg: $cancelButton;
+$privatePage-goBack-icon-color: $text-secondary;
 
-// Input & Form Validations
-$search-input-border: #e5e7eb;
-$search-input-boxShadow: rgba(5, 150, 105, 0.25);
-$border-outline-color: #a7a6a6;
-$input-border-outline-color: $border-outline-color;
-$is-invalid-borderColor: $cancelButton;
-$is-invalid-focusColor: rgba(220, 53, 69, 0.25);
-$is-invalid-boxShadow: rgba(255, 68, 51, 0.5);
+$green: $success-color;
+$black: $text-primary;
+$white: #ffffff;
+$darkblue: #1e3a8a;
+$grey: $text-muted;
+$red: $danger-color;
+$yellowgreen: $accent-color;
+$hotpink: #ec4899;
+$darkred: #991b1b;
+$aqua: #06b6d4;
+$whitesmoke: $bg-canvas;
+$aliceblue: #eff6ff;
 
-
-
-// Misc
-$privatePage-goBack-icon-color: #6b6b6b;
-
-
-// ============================
-// ⚫ GLOBAL COLORS (Generic use)
-// ============================
-$green: green;
-$black: black;
-$white: white;
-$darkblue: darkblue;
-$grey: grey;
-$red: red;
-$yellowgreen: yellowgreen;
-$hotpink: hotpink;
-$darkred: darkred;
-$aqua: aqua;
-$whitesmoke: whitesmoke;
-$aliceblue: aliceblue;
-
-$light-black: #555;
-$light-black-333: #333;
-$light-black-000: #000;
-$ccc: #ccc;
-$ddd: #ddd;
-
+$light-black: $text-secondary;
+$light-black-333: $text-primary;
+$light-black-000: $text-primary;
+$ccc: $border-strong;
+$ddd: $border-color;

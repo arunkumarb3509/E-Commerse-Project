@@ -108,11 +108,19 @@ export class CategoryService {
      return this.http.put<any>(this.environment.CATEGORY.UPDATE_SUB_CATEGORY + categoryId , updatedData);
   }
 
-  // bending process
   deleteMainCategory(categoryId: number): Observable<any> {
-    // const headers = this.getHeaders();
-    const url = `http://localhost:5000/api/deleteMainCategory/${categoryId}`;
-    return this.http.delete<any>(url);
+    return this.http.delete<any>(this.environment.CATEGORY.DELETE_MAIN_CATEGORY + categoryId);
+  }
+
+  deleteSubCategory(subCategoryId: number): Observable<any> {
+    return this.http.delete<any>(this.environment.CATEGORY.DELETE_SUB_CATEGORY + subCategoryId);
+  }
+
+  resetState(): void {
+    this.subCategoryId.next(0);
+    this.mainCategoryId.next(0);
+    this.subCategoryList.next(false);
+    this.mainCategoryList.next(false);
   }
 
   getCategoryType(): Observable<any> {

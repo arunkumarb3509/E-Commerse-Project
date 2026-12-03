@@ -35,7 +35,10 @@ export class CustomerSignupComponent implements OnInit {
   timeLeft: number = 300; // 5 minutes = 300 seconds
   formattedTime: string = '05:00';
   isTimerRunning: boolean = false;
-   passwordCriteria = {
+  showPassword: boolean = false;
+  showConfirmPassword: boolean = false;
+  isSubmitting: boolean = false;
+  passwordCriteria = {
   minLength: false,
   uppercase: false,
   lowercase: false,
@@ -122,35 +125,38 @@ export class CustomerSignupComponent implements OnInit {
 }
 
   onNext(): void {
-    this.spinner.show();
-    this.emailExists = false;
-
+    if (this.isSubmitting) return;
     if (this.registrationForm.invalid) {
-      this.spinner.hide();
-        return;
+      this.registrationForm.markAllAsTouched();
+      return;
     }
 
+    this.isSubmitting = true;
+    this.spinner.show();
+    this.emailExists = false;
     this.email = this.registrationForm.value.email;
 
-    this.customerService.checkEmailExists(this.email).subscribe(
-        response => {
-          this.spinner.hide();
-            if (response.emailExists) {
-                this.emailExists = true;
-                 this.toastr.error(`${this.email} already exists.`);
-            } else {
-                this.generateOTP();
-                this.isOTPSent = true;
-                this.toastr.success(`OTP send to ${this.email}`);
-                this.isOTPSendMessage = true;
-            }
-        },
-        error => {
-          this.spinner.hide();
-            console.error('Error checking email', error);
+    this.customerService.checkEmailExists(this.email).subscribe({
+      next: (response) => {
+        this.spinner.hide();
+        this.isSubmitting = false;
+        if (response.emailExists) {
+          this.emailExists = true;
+          this.toastr.error(`${this.email} already exists.`);
+        } else {
+          this.generateOTP();
+          this.isOTPSent = true;
+          this.isOTPSendMessage = true;
         }
-    );
-}
+      },
+      error: (error) => {
+        this.spinner.hide();
+        this.isSubmitting = false;
+        console.error('Error checking email', error);
+        this.toastr.error(error?.status === 0 ? 'Network connection error.' : (error?.error?.message || 'Unable to verify email.'));
+      }
+    });
+  }
 
 // generateOTP() {
 //     this.customerService.signUpSendOTP(this.email).subscribe(
@@ -353,23 +359,25 @@ padTime(time: number): string {
 
     this.signup.customer_type= "customer" ;
 
-    this.customerService.signUp(this.signup).subscribe(
-      response => {
+    this.customerService.signUp(this.signup).subscribe({
+      next: (response) => {
         this.spinner.hide();
-        if (response.message ===  'User registered successfully') {
+        this.isSubmitting = false;
+        if (response.message === 'User registered successfully') {
           this.afterEmailExists = false;
-          this.router.navigate(['/signUpSuccess']);    
-        }
-        else{
+          this.router.navigate(['/signUpSuccess']);
+        } else {
           this.afterEmailExists = true;
+          this.toastr.error(response?.message || 'Email already exists.');
         }
-        
       },
-      error => {
+      error: (error) => {
         this.spinner.hide();
+        this.isSubmitting = false;
         console.error('Error submitting form', error);
+        this.toastr.error(error?.error?.message || 'Registration failed. Please try again.');
       }
-    );
+    });
   }
 
   onKeyDown(event: KeyboardEvent, index: number): void {

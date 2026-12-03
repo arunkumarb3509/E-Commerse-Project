@@ -1,23 +1,49 @@
-<!-- Categories -->
-<section class="pt-5">
+<section class="ff-category-strip py-4" id="storefront-catalog">
   <div class="container">
-    <div class="inner owl-carousel">
-      <div 
-        class="content" 
-        *ngFor="let types of CategoryType" 
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+      <div>
+        <h5 class="fw-bold mb-0">Shop by Category</h5>
+        <p class="text-muted small mb-0">Curated styles across independent sellers</p>
+      </div>
+      <button
+        *ngIf="selectedCategoryId !== null"
+        type="button"
+        class="btn-app-outline btn-sm py-1 px-3"
+        (click)="onCategoryTypeClick(null)"
+      >
+        <i class="bi bi-grid me-1"></i> Show All Products
+      </button>
+    </div>
+
+    <div class="ff-cat-scroll">
+      <button
+        type="button"
+        class="ff-cat-pill"
+        [class.active]="selectedCategoryId === null"
+        (click)="onCategoryTypeClick(null)"
+      >
+        <div class="ff-cat-all-icon">
+          <i class="bi bi-grid-fill"></i>
+        </div>
+        <span>All Styles</span>
+      </button>
+
+      <button
+        type="button"
+        class="ff-cat-pill"
+        *ngFor="let types of CategoryType"
+        [class.active]="selectedCategoryId === types.categoryTypeId"
         (click)="onCategoryTypeClick(types.categoryTypeId)"
       >
-        <img 
-          class="img-responsive category-img" 
-          [src]="getCategoryImage(types.categoryTypeId)" 
-          alt="Category Image" 
+        <img
+          [src]="getCategoryImage(types.categoryTypeId)"
+          [alt]="types.typeName"
+          class="ff-cat-thumb"
         />
-        <p class="category-title">{{ types.typeName }}</p>
-      </div>
+        <span>{{ types.typeName }}</span>
+      </button>
     </div>
   </div>
 </section>
 
-
-<!-- <app-home-pg-cards></app-home-pg-cards> -->
 <app-home-pg-cards [categoryTypeId]="selectedCategoryId"></app-home-pg-cards>

@@ -1,58 +1,68 @@
-<!-- src/app/pages/my-orders/my-orders.component.html -->
 <div class="container py-4">
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h4>My Orders</h4>
-<h3>Arunkumar</h3>
-<h3>Arunkumar</h3>
-<h3>Arunkumar</h3>
-<h3>Arunkumar</h3>
-<h3>Arunkumar</h3>
-<h3>Arunkumar</h3>
-<h3>Arunkumar</h3>
-    <div class="d-flex gap-2 align-items-center">
-      <select class="form-select" [(ngModel)]="filterStatus" style="width:200px">
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+      <h3 class="fw-bold mb-1">My Orders</h3>
+      <p class="text-muted small mb-0">Track and review your order history</p>
+    </div>
+
+    <div class="d-flex gap-2 flex-wrap">
+      <select class="form-select" [(ngModel)]="filterStatus" style="min-width: 170px;">
         <option value="">All Status</option>
         <option>Order Placed</option>
         <option>Order Confirmed</option>
         <option>Packed</option>
         <option>Shipped</option>
-        <option>Out for Delivery</option>
         <option>Delivered</option>
-        <option>Cancelled</option>
       </select>
 
-      <input type="text" class="form-control" [(ngModel)]="searchText" placeholder="Search order id or name" style="width:250px" />
+      <input
+        type="text"
+        class="form-control"
+        [(ngModel)]="searchText"
+        placeholder="Search by order ID..."
+        style="min-width: 220px;"
+      />
     </div>
   </div>
-<h3>Arunkumar</h3>
-<h3>Arunkumar</h3>
-<h3>Arunkumar</h3><h3>Arunkumar</h3>
-<h3>Arunkumar</h3>
 
-<h3>Arunkumar</h3>
-<h3>Arunkumar</h3>
-<h3>Arunkumar</h3>
-<h3>Arunkumar</h3>
-<h3>Arunkumar</h3>
+  <div *ngIf="loading" class="app-card p-4">
+    <div class="app-skeleton mb-3" style="height: 60px;"></div>
+    <div class="app-skeleton mb-3" style="height: 60px;"></div>
+    <div class="app-skeleton" style="height: 60px;"></div>
+  </div>
 
-  <div *ngIf="loading" class="text-center py-5">Loading orders...</div>
+  <div *ngIf="!loading && filteredOrders().length === 0" class="app-empty-state">
+    <i class="bi bi-box-seam"></i>
+    <h5>No orders found</h5>
+    <p class="small mb-3">You haven't placed any orders matching this filter yet.</p>
+    <a routerLink="/" class="btn-app-primary">Start Shopping</a>
+  </div>
 
-  <div *ngIf="!loading && filteredOrders().length === 0" class="text-center text-muted py-5">No orders found</div>
-
-  <div class="list-group">
-    <a *ngFor="let order of filteredOrders()" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" (click)="viewOrder(order)">
-      <div>
-        <div class="fw-bold">Order ID: {{ order._id }}</div>
-        <div class="small text-muted">Placed: {{ order.createdDate | date:'short' }}</div>
-        <div class="small">Amount: ₹{{ order.totalAmount }}</div>
-      </div>
-
-      <div class="text-end">
+  <div class="d-grid gap-3" *ngIf="!loading && filteredOrders().length > 0">
+    <div
+      *ngFor="let order of filteredOrders()"
+      class="app-card p-3 p-md-4 ff-order-card"
+      (click)="viewOrder(order)"
+    >
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
         <div>
-          <span class="badge bg-secondary">{{ order.payment.method }}</span>
+          <div class="fw-bold fs-6">Order #{{ order.orderId || order._id }}</div>
+          <div class="small text-muted">
+            Placed on {{ (order.createdAt || order.createdDate) | date:'medium' }}
+          </div>
+          <div class="small mt-1" *ngIf="order.items?.length">
+            {{ order.items.length }} item(s)
+          </div>
         </div>
-        <div class="small mt-2">{{ order.status }}</div>
+
+        <div class="text-end">
+          <div class="fw-bold fs-5">₹{{ order.totalAmount }}</div>
+          <div class="d-flex gap-2 justify-content-end mt-1">
+            <span class="app-badge badge-info">{{ order.address?.paymentMethod || order.payment?.method || 'ORDER' }}</span>
+            <span class="app-badge badge-success">{{ order.status || 'Confirmed' }}</span>
+          </div>
+        </div>
       </div>
-    </a>
+    </div>
   </div>
 </div>

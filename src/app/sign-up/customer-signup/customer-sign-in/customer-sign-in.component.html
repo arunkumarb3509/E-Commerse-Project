@@ -1,360 +1,170 @@
-<!-- <div class="container-fluid">
-  <div class="row">
-    <div class="col-lg-5 ps-0 pe-0">
-      <div id="signUpCarousel" class="carousel slide" data-bs-ride="carousel">
-        <div class="carousel-inner ">
-          <div class="carousel-item active">
-            <img class="d-block w-100 carouselImg" src="../../../assets/Images/signup-caurosel1.jpg" alt="First slide">
-          </div>
-          <div class="carousel-item">
-            <img class="d-block w-100 carouselImg" src="../../../assets/Images/signup-carousel 2.jpg"
-              alt="Second slide">
-          </div>
-          <div class="carousel-item">
-            <img class="d-block w-100 carouselImg" src="../../../assets/Images/signup-carousel 3.jpg" alt="Third slide">
-          </div>
+<div class="auth-page-shell">
+  <!-- Branded Showcase Panel -->
+  <div class="auth-hero-panel">
+    <div class="auth-brand-top">
+      <a routerLink="/" class="d-inline-flex align-items-center">
+        <img src="assets/brand/logo-light.svg" alt="FashionFlair" height="40" />
+      </a>
+    </div>
+
+    <div class="auth-hero-copy">
+      <span class="app-badge badge-success mb-3">Curated Marketplace</span>
+      <h1 class="display-6 fw-bold text-white mb-3">
+        Style meets seamless commerce.
+      </h1>
+      <p class="text-white-50 mb-4" style="max-width: 420px;">
+        Sign in to track your orders, manage saved items, or access your isolated seller storefront dashboard.
+      </p>
+      <div class="d-flex gap-3 flex-wrap">
+        <div class="auth-stat-pill">
+          <i class="bi bi-shield-check"></i>
+          <span>2-Step OTP Security</span>
         </div>
-        <a class="carousel-control-prev" href="#signUpCarousel" role="button" data-bs-slide="prev">
-          <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-          <span class="visually-hidden">Previous</span>
-        </a>
-        <a class="carousel-control-next" href="#signUpCarousel" role="button" data-bs-slide="next">
-          <span class="carousel-control-next-icon" aria-hidden="true"></span>
-          <span class="visually-hidden">Next</span>
-        </a>
+        <div class="auth-stat-pill">
+          <i class="bi bi-bag-check"></i>
+          <span>Verified Sellers</span>
+        </div>
       </div>
     </div>
-    <div class="col-lg-7">
-      <div class="row">
-        <form [formGroup]="loginForm" (ngSubmit)="signIn()" *ngIf="!isOTPSent">
-          <div class="form-container">
-            <h4 class="card-header fw-bold text-center">Sign In</h4>
-            <div class="card-body">
-              <div class="form-floating mb-3">
-                <input type="email" class="form-control" id="email" placeholder="name@example.com"
-                  formControlName="email">
-                <label for="email">Email address</label>
-                <div *ngIf="loginForm.controls['email'].invalid && 
-                    (loginForm.controls['email'].dirty || 
-                    loginForm.controls['email'].touched)" class="text-danger">
-                  Please enter a valid email address.
-                </div>
-                <div *ngIf="inCorrectMail" class="text-danger">
-                  {{errorMessage}}
-                </div>
-                <div *ngIf="mailInCorrect" class="text-danger">
-                  Invalid Mail
-                </div>
-              </div>
-              <div class="form-floating mb-3">
-                <input type="password" class="form-control" id="password" placeholder="Password"
-                  formControlName="password">
-                <label for="password">Password</label>
-                <div *ngIf="loginForm.controls['password'].invalid && 
-                    (loginForm.controls['password'].dirty || 
-                    loginForm.controls['password'].touched)" class="text-danger">
-                  Password is required.
-                </div>
-                <div *ngIf="inCorrectMessage" class="text-danger">
-                  {{errorMessage}}
-                </div>
-                <div *ngIf="inCorrectMail" class="text-danger">
-                  invalid password
-                </div>
-              </div>
-            </div>
-            <div class="d-grid gap-2 d-md-flex justify-content-md-end mb-2 me-2 ms-2">
-              <button class="btn" type="submit" [disabled]="loginForm.invalid">Sign In</button>
-              <button class="btn" type="button" routerLink="/sign-up">Cancel</button>
-            </div>
-            <hr>
-            <p class="text-center signInText">
-              <a class="checkBoxLine" routerLink="/forgot-password">Forgot password?</a>
-            </p>
-          </div>
-        </form>
-      </div>
-      <div class="form-container" *ngIf="isOTPSent">
-        <h4 class="card-header fw-bold text-center">OTP Verification</h4>
-        <form [formGroup]="signInOtpForm" (ngSubmit)="verifyOTP()">
-          <div class="card-body">
-            <div class="text-success otpVerifiedMsg" *ngIf="isOTPVerified">OTP verified successfully</div>
-            <div class="text-success otpSuccessMsg" *ngIf="isOTPReSendMessage">{{resendMsg}}</div>
-            <div class="text-danger otpIncorrectMsg" *ngIf="!isOTPVerified && errorMessage">{{ errorMessage }}</div>
-            <div class="otp-card-inputs" formArrayName="otp">
-              <ng-container *ngFor="let control of otpArray.controls; let i = index">
-                <input type="text" maxlength="1" [formControlName]="i" (keyup)="onKeyUp($event, i)"
-                  (input)="onInput($event, i)" #otpInput>
-              </ng-container>
-            </div>
-            <div class="text-center verifyBtn">
-              <button class="verifyButton" type="submit" [disabled]="afterOtpVerified">Verify OTP</button>
-            </div>
-          </div>
-        </form>
-        <p class="text-center signInText">
-          <button class="link-button" (click)="resendOTP()" [disabled]="afterOtpVerified">Resend OTP?</button>
-        </p>
 
-        <h6 class="text-success sigInSuccessMsg" *ngIf="afterOtpVerified && isOTPReSendMessage">SignIn successfully</h6>
-
-      </div>
-    </div>
-  </div>
-</div> -->
-
-
-<!-- new -->
-<div class="signin-container">
-
-  <div class="signin-left d-none d-lg-flex">
-    <div id="signinCarousel" class="carousel slide" data-bs-ride="carousel">
-      <div class="carousel-inner">
-        <div class="carousel-item active">
-          <img src="../../../assets/Images/signup-caurosel1.jpg" alt="Promo 1" class="carousel-img">
-        </div>
-        <div class="carousel-item">
-          <img src="../../../assets/Images/signup-carousel 2.jpg" alt="Promo 2" class="carousel-img">
-        </div>
-        <div class="carousel-item">
-          <img src="../../../assets/Images/signup-carousel 3.jpg" alt="Promo 3" class="carousel-img">
-        </div>
-      </div>
-      <a class="carousel-control-prev" href="#signinCarousel" role="button" data-bs-slide="prev">
-          <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-          <span class="visually-hidden">Previous</span>
-        </a>
-        <a class="carousel-control-next" href="#signinCarousel" role="button" data-bs-slide="next">
-          <span class="carousel-control-next-icon" aria-hidden="true"></span>
-          <span class="visually-hidden">Next</span>
-        </a>
+    <div class="text-white-50 small">
+      &copy; 2026 FashionFlair. All rights reserved.
     </div>
   </div>
 
-
-  <!-- <div class="signin-right">
-    <div class="signin-card shadow">
-      <h2 *ngIf="!isOTPSent" class="text-center mb-3">Welcome Back!</h2>
-      <p *ngIf="!isOTPSent" class="text-center subtext">Sign in to access your account</p>
-
-
-      <div class="google-login mb-3">
-        <div  id="googleBtn"></div>
+  <!-- Auth Form Panel -->
+  <div class="auth-form-panel">
+    <div class="auth-card">
+      <div class="text-center mb-4">
+        <a routerLink="/" class="d-inline-block mb-3">
+          <img src="assets/brand/logo-dark.svg" alt="FashionFlair" height="36" />
+        </a>
+        <h3 class="fw-bold mb-1" *ngIf="!isOTPSent">Welcome back</h3>
+        <p class="text-muted small mb-0" *ngIf="!isOTPSent">Sign in to your customer or seller account</p>
+        <h3 class="fw-bold mb-1" *ngIf="isOTPSent">Verify your email</h3>
+        <p class="text-muted small mb-0" *ngIf="isOTPSent">Enter the 6-digit code sent to <strong>{{ signin.email }}</strong></p>
       </div>
 
-      <hr *ngIf="!isOTPSent">
+      <!-- Backend Error / Status Banner -->
+      <div *ngIf="errorMessage" class="alert alert-danger d-flex align-items-center gap-2 py-2 px-3 small mb-3" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>{{ errorMessage }}</span>
+      </div>
 
-    
-      <form [formGroup]="loginForm" (ngSubmit)="signIn()" *ngIf="!isOTPSent">
-        <div class="form-floating mb-3">
-          <input type="email" class="form-control" id="email" placeholder="Email"
-            formControlName="email" [ngClass]="{'is-invalid': loginForm.controls['email'].invalid && (loginForm.controls['email'].touched || loginForm.controls['email'].dirty)}">
-          <label for="email">Email</label>
-          <div class="invalid-feedback">
-             <div *ngIf="loginForm.controls['email'].invalid && 
-                    (loginForm.controls['email'].dirty || 
-                    loginForm.controls['email'].touched)" class="text-danger">
-                  Please enter a valid email address.
-                </div>
-                <div *ngIf="inCorrectMail" class="text-danger">
-                  {{errorMessage}}
-                </div>
-                <div *ngIf="mailInCorrect" class="text-danger">
-                  Invalid Mail
-                </div>
+      <!-- Step 1: Email & Password -->
+      <ng-container *ngIf="!isOTPSent">
+        <div class="google-login mb-3">
+          <div id="googleBtn"></div>
+        </div>
+
+        <div class="auth-divider my-3">
+          <span>or sign in with email</span>
+        </div>
+
+        <form [formGroup]="loginForm" (ngSubmit)="signIn()">
+          <div class="mb-3">
+            <label for="email" class="form-label fw-semibold small">Email Address</label>
+            <input
+              type="email"
+              class="form-control form-control-lg"
+              id="email"
+              placeholder="name@company.com"
+              formControlName="email"
+              [ngClass]="{'is-invalid': (loginForm.controls['email'].invalid && (loginForm.controls['email'].touched || loginForm.controls['email'].dirty)) || inCorrectMail}"
+            />
+            <div *ngIf="loginForm.controls['email'].invalid && (loginForm.controls['email'].touched || loginForm.controls['email'].dirty)" class="invalid-feedback">
+              Please enter a valid email address.
+            </div>
           </div>
-        </div>
 
-        <div class="form-floating mb-3">
-          <input type="password" class="form-control" id="password" placeholder="Password"
-            formControlName="password" [ngClass]="{'is-invalid': loginForm.controls['password'].invalid && (loginForm.controls['password'].touched || loginForm.controls['password'].dirty)}">
-          <label for="password">Password</label>
-          <div class="invalid-feedback">
-             <div *ngIf="loginForm.controls['password'].invalid && 
-                    (loginForm.controls['password'].dirty || 
-                    loginForm.controls['password'].touched)" class="text-danger">
-                  Password is required.
-                </div>
-                <div *ngIf="inCorrectMessage" class="text-danger">
-                  {{errorMessage}}
-                </div>
-                <div *ngIf="inCorrectMail" class="text-danger">
-                  invalid password
-                </div>
+          <div class="mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label for="password" class="form-label fw-semibold small mb-0">Password</label>
+              <a routerLink="/forgot-password" class="small fw-semibold">Forgot password?</a>
+            </div>
+            <div class="input-group">
+              <input
+                [type]="showPassword ? 'text' : 'password'"
+                class="form-control form-control-lg"
+                id="password"
+                placeholder="Enter your password"
+                formControlName="password"
+                [ngClass]="{'is-invalid': (loginForm.controls['password'].invalid && (loginForm.controls['password'].touched || loginForm.controls['password'].dirty)) || inCorrectMessage}"
+              />
+              <button
+                type="button"
+                class="btn btn-outline-secondary password-toggle-btn"
+                (click)="togglePasswordVisibility()"
+                [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+              >
+                <i class="bi" [ngClass]="showPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
+              </button>
+            </div>
+            <div *ngIf="loginForm.controls['password'].invalid && (loginForm.controls['password'].touched || loginForm.controls['password'].dirty)" class="text-danger small mt-1">
+              Password must be at least 8 characters.
+            </div>
           </div>
-        </div>
 
-        <div class="d-grid gap-2 mb-3">
-          <button class="btn signin-btn" type="submit" [disabled]="loginForm.invalid">Sign In</button>
-          <button class="btn cancel-btn" type="button" routerLink="/sign-up">Create Account</button>
-        </div>
+          <div class="d-grid gap-2 mt-4">
+            <button class="btn-app-primary py-2.5" type="submit" [disabled]="loginForm.invalid || isSubmitting">
+              <span *ngIf="isSubmitting" class="spinner-border spinner-border-sm"></span>
+              <span>{{ isSubmitting ? 'Sending OTP...' : 'Sign In' }}</span>
+            </button>
+            <button class="btn-app-outline py-2" type="button" routerLink="/sign-up">
+              Create an Account
+            </button>
+          </div>
+        </form>
+      </ng-container>
 
-        <p class="text-center">
-          <a routerLink="/forgot-password" class="forgot-link">Forgot password?</a>
-        </p>
-      </form>
-
-
+      <!-- Step 2: OTP Verification -->
       <div *ngIf="isOTPSent" class="otp-container">
-        <h4 class="text-center mb-3">OTP Verification</h4>
-        <form [formGroup]="signInOtpForm" (ngSubmit)="verifyOTP()">
-          <div class="text-success otpVerifiedMsg" *ngIf="isOTPVerified">OTP verified successfully</div>
-          <div class="text-danger otpIncorrectMsg" *ngIf="!isOTPVerified && errorMessage">{{ errorMessage }}</div>
+        <div *ngIf="isOTPVerified" class="alert alert-success small py-2 text-center">
+          <i class="bi bi-check-circle-fill me-1"></i> OTP verified! Redirecting...
+        </div>
 
-          <div class="otp-inputs" formArrayName="otp">
+        <form [formGroup]="signInOtpForm" (ngSubmit)="verifyOTP()">
+          <div class="otp-inputs-grid" formArrayName="otp">
             <ng-container *ngFor="let control of otpArray.controls; let i = index">
-              <input type="text" maxlength="1" [formControlName]="i" (keyup)="onKeyUp($event, i)"
-                (input)="onInput($event, i)" #otpInput>
+              <input
+                type="text"
+                inputmode="numeric"
+                maxlength="1"
+                [formControlName]="i"
+                (input)="onInput($event, i)"
+                (keydown)="onKeyDown($event, i)"
+                class="otp-box"
+                #otpInput
+              />
             </ng-container>
           </div>
 
           <div class="d-grid gap-2 mt-3">
-            <button class="btn otp-btn" type="submit" [disabled]="afterOtpVerified">Verify OTP</button>
+            <button class="btn-app-accent py-2.5" type="submit" [disabled]="afterOtpVerified || isVerifying">
+              <span *ngIf="isVerifying" class="spinner-border spinner-border-sm"></span>
+              <span>{{ isVerifying ? 'Verifying...' : 'Verify & Continue' }}</span>
+            </button>
           </div>
         </form>
 
-        <p class="text-center mt-2">
-          <button class="link-button" (click)="resendOTP()" [disabled]="afterOtpVerified">Resend OTP?</button>
-        </p>
-      </div>
-    </div>
-  </div> -->
-
-  <div class="signin-right">
-  <div class="signin-card shadow">
-    <h2 *ngIf="!isOTPSent" class="text-center mb-3">Welcome Back!</h2>
-    <p *ngIf="!isOTPSent" class="text-center subtext">Sign in to access your account</p>
-
-   
-    <div *ngIf="!isOTPSent" class="google-login mb-3">
-      <div id="googleBtn"></div>
-    </div>
-
-    <hr *ngIf="!isOTPSent">
-
-   
-    <form [formGroup]="loginForm" (ngSubmit)="signIn()" *ngIf="!isOTPSent">
-      
-      <div class="form-floating mb-3">
-        <input type="email" class="form-control" id="email" placeholder="Email" formControlName="email">
-        <label for="email">Email</label>
-      </div>
-
-
-      <div class="form-floating mb-3">
-        <input type="password" class="form-control" id="password" placeholder="Password" formControlName="password">
-        <label for="password">Password</label>
-      </div>
-
-      <div class="d-grid gap-2 mb-3">
-        <button class="btn signin-btn" type="submit" [disabled]="loginForm.invalid">Sign In</button>
-        <button class="btn cancel-btn" type="button" routerLink="/sign-up">Create Account</button>
-      </div>
-
-      <p class="text-center">
-        <a routerLink="/forgot-password" class="forgot-link">Forgot password?</a>
-      </p>
-    </form>
-
-  
-    <!-- <div *ngIf="isOTPSent" class="otp-container">
-      <h4 class="text-center mb-3">OTP Verification</h4>
-      <form [formGroup]="signInOtpForm" (ngSubmit)="verifyOTP()">
-        <div class="otp-inputs" formArrayName="otp">
-          <ng-container *ngFor="let control of otpArray.controls; let i = index">
-            <input type="text" maxlength="1" [formControlName]="i" (keyup)="onKeyUp($event, i)" (input)="onInput($event, i)">
-          </ng-container>
+        <div class="d-flex justify-content-between align-items-center mt-3 small">
+          <span class="text-muted">Expires in: <strong>{{ formattedTime }}</strong></span>
+          <button
+            type="button"
+            class="btn btn-link p-0 small fw-semibold"
+            (click)="resendOTP()"
+            [disabled]="isTimerRunning || afterOtpVerified || isSubmitting"
+          >
+            Resend OTP
+          </button>
         </div>
-        <div class="d-grid gap-2 mt-3">
-          <button class="btn otp-btn" type="submit" [disabled]="afterOtpVerified">Verify OTP</button>
+
+        <div class="text-center mt-3">
+          <button type="button" class="btn btn-link btn-sm text-muted" (click)="isOTPSent = false; errorMessage = ''">
+            <i class="bi bi-arrow-left me-1"></i> Back to Sign In
+          </button>
         </div>
-      </form>
-        <p class="text-center mt-2">
-          <button class="link-button" (click)="resendOTP()" [disabled]="afterOtpVerified">Resend OTP?</button>
-        </p>
-    </div> -->
-  
-    <div *ngIf="isOTPSent" class="otp-container">
-  <h4 class="text-center mb-3">OTP Verification</h4>
-
-  <form [formGroup]="signInOtpForm" (ngSubmit)="verifyOTP()">
-    <div class="otp-inputs" formArrayName="otp">
-      <ng-container *ngFor="let control of otpArray.controls; let i = index">
-        <input
-          type="text"
-          maxlength="1"
-          [formControlName]="i"
-          (input)="onInput($event, i)"
-          (keydown)="onKeyDown($event, i)"
-          class="otp-box"
-        />
-      </ng-container>
+      </div>
     </div>
-
-    <div class="d-grid gap-2 mt-3">
-      <button
-        class="btn otp-btn"
-        type="submit"
-        [disabled]="afterOtpVerified"
-      >
-        Verify OTP
-      </button>
-    </div>
-  </form>
-
-  <!-- ⏱ Timer display -->
-  <p class="text-center mt-2 timer-text">
-    Time left: <strong>{{ formattedTime }}</strong>
-  </p>
-
-  <!-- 🔁 Resend button -->
-  <p class="text-center mt-2">
-    <button
-      class="link-button"
-      (click)="resendOTP()"
-      [disabled]="isTimerRunning || afterOtpVerified"
-    >
-      Resend OTP?
-    </button>
-  </p>
-</div>
-
-    <!-- <div *ngIf="isOTPSent" class="otp-container">
-  <h4 class="text-center mb-3">OTP Verification</h4>
-
-  <form [formGroup]="signInOtpForm" (ngSubmit)="verifyOTP()">
-    <div class="otp-inputs" formArrayName="otp">
-      <ng-container *ngFor="let control of otpArray.controls; let i = index">
-        <input type="text" maxlength="1" [formControlName]="i"
-          (keyup)="onKeyUp($event, i)" (input)="onInput($event, i)">
-      </ng-container>
-    </div>
-
-    <div class="d-grid gap-2 mt-3">
-      <button class="btn otp-btn" type="submit" [disabled]="afterOtpVerified">Verify OTP</button>
-    </div>
-  </form>
-
-
-  <p class="text-center mt-2 timer-text">
-    Time left: <strong>{{ formattedTime }}</strong>
-  </p>
-
-
-  <p class="text-center mt-2">
-    <button class="link-button"
-      (click)="resendOTP()"
-      [disabled]="isTimerRunning || afterOtpVerified">
-      Resend OTP?
-    </button>
-  </p>
-</div> -->
-
   </div>
 </div>
-</div>
-
-
-
-
-

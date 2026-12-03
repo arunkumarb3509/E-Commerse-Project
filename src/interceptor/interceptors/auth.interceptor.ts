@@ -9,15 +9,32 @@ import {
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { Router } from '@angular/router';
-
+import { UserLoginService } from 'src/Services/user-login.service';
 
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
+  private readonly publicAuthPaths = [
+    '/SignInSendOtp',
+    '/signInResendOtp',
+    '/signInVerifyOTP',
+    '/signUpSentOTP',
+    '/signUpResendOtp',
+    '/verifyOTP',
+    '/signup',
+    '/emailExists',
+    '/forgotSendOtp',
+    '/forgotPasswordResendOTP',
+    '/forgotVerifyOTP',
+    '/forgotPassword',
+  ];
 
-  constructor(private router: Router)  {}
+  constructor(
+    private router: Router,
+    private userLoginService: UserLoginService
+  ) {}
 
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    const token = localStorage.getItem('authToken'); // Get token from localStorage
+    const token = this.userLoginService.getToken();
 
     if (token) {
       req = req.clone({
@@ -29,8 +46,11 @@ export class AuthInterceptor implements HttpInterceptor {
 
     return next.handle(req).pipe(
       catchError((error: HttpErrorResponse) => {
-        if (error.status === 401 || error.status === 403) {
-          this.router.navigate(['/session-expired']);
+        const isPublicAuthRequest = this.publicAuthPaths.some((p) => req.url.includes(p));
+
+        if (error.status === 401 && !isPublicAuthRequest) {
+          this.userLoginService.clearSessionState();
+          this.router.navigate(['/customer-signIn']);
         }
         return throwError(() => error);
       })

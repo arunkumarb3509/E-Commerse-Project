@@ -1,0 +1,113 @@
+<div class="ai-widget-root">
+  <!-- Floating Launcher Button -->
+  <button
+    *ngIf="!isOpen"
+    type="button"
+    class="ai-launcher"
+    (click)="toggleOpen()"
+    aria-label="Open FashionFlair Assistant"
+    title="FashionFlair Assistant"
+  >
+    <span class="ai-launcher-icon"><i class="bi bi-chat-dots-fill"></i></span>
+    <span class="ai-launcher-label">Assistant</span>
+  </button>
+
+  <!-- Chat Panel -->
+  <section
+    *ngIf="isOpen"
+    class="ai-panel"
+    [class.minimized]="isMinimized"
+    [class.expanded]="isExpanded"
+    role="dialog"
+    aria-label="FashionFlair Assistant"
+  >
+    <!-- Header -->
+    <header class="ai-panel-header">
+      <div class="ai-header-info">
+        <span class="ai-avatar"><i class="bi bi-stars"></i></span>
+        <div>
+          <h6 class="ai-title">{{ title }}</h6>
+          <span class="ai-subtitle">
+            <span class="status-dot" [class.connected]="!!backendHandler"></span>
+            {{ backendHandler ? subtitle : 'UI Ready · Awaiting API' }}
+          </span>
+        </div>
+      </div>
+
+      <div class="ai-header-actions">
+        <button
+          type="button"
+          class="ai-ctrl-btn"
+          (click)="toggleExpand()"
+          [title]="isExpanded ? 'Compact size' : 'Expand size'"
+          aria-label="Toggle expand"
+        >
+          <i class="bi" [ngClass]="isExpanded ? 'bi-arrows-angle-contract' : 'bi-arrows-angle-expand'"></i>
+        </button>
+        <button
+          type="button"
+          class="ai-ctrl-btn"
+          (click)="toggleMinimize()"
+          [title]="isMinimized ? 'Restore' : 'Minimize'"
+          aria-label="Minimize chat"
+        >
+          <i class="bi" [ngClass]="isMinimized ? 'bi-chevron-up' : 'bi-dash-lg'"></i>
+        </button>
+        <button
+          type="button"
+          class="ai-ctrl-btn"
+          (click)="closeWidget()"
+          title="Close"
+          aria-label="Close chat"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Body & Footer (hidden when minimized) -->
+    <ng-container *ngIf="!isMinimized">
+      <div #messagesContainer class="ai-messages">
+        <div
+          *ngFor="let msg of messages"
+          class="ai-msg-row"
+          [ngClass]="'sender-' + msg.sender"
+        >
+          <div class="ai-bubble">
+            <p class="ai-msg-text">{{ msg.text }}</p>
+            <span class="ai-msg-time">{{ msg.timestamp | date: 'shortTime' }}</span>
+          </div>
+        </div>
+
+        <!-- Typing / Loading Indicator -->
+        <div *ngIf="isTyping" class="ai-msg-row sender-assistant">
+          <div class="ai-bubble ai-typing-bubble" aria-label="Assistant is typing">
+            <span class="typing-dot"></span>
+            <span class="typing-dot"></span>
+            <span class="typing-dot"></span>
+          </div>
+        </div>
+      </div>
+
+      <footer class="ai-composer">
+        <input
+          type="text"
+          class="ai-input"
+          placeholder="Ask about products, sizes, or orders..."
+          [(ngModel)]="draftMessage"
+          (keydown)="onKeyDown($event)"
+          [disabled]="isTyping"
+        />
+        <button
+          type="button"
+          class="ai-send-btn"
+          (click)="sendMessage()"
+          [disabled]="!draftMessage.trim() || isTyping"
+          aria-label="Send message"
+        >
+          <i class="bi bi-send-fill"></i>
+        </button>
+      </footer>
+    </ng-container>
+  </section>
+</div>

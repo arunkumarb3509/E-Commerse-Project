@@ -1,346 +1,211 @@
-<!-- my profile -->
-<div class="banner" *ngFor="let userData of loggedInUserDetails"><b>{{ userData.firstName }} Profile</b></div>
-<div class="container-fluid mt-4">
-  <div
-    class="row justify-content-center"
-    *ngFor="let userData of loggedInUserDetails"
-  >
-    <div class="col-xl-8 col-lg-9 col-md-10 col-sm-12">
-      <div class="profile-wrapper shadow-lg rounded-4 overflow-hidden">
+<div class="banner" *ngFor="let userData of loggedInUserDetails">
+  <div>
+    <h1>{{ userData.firstName }}'s Profile</h1>
+    <p class="banner-subtitle">Manage your personal account information and saved shipping address</p>
+  </div>
+  <button type="button" class="btn-app-primary" (click)="onEditProfile(userData)">
+    <i class="bi bi-pencil-square"></i>
+    Edit Profile
+  </button>
+</div>
 
-        <!-- Profile Header -->
-        <div class="profile-banner position-relative text-white">
-          <img
-            src="https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1350&q=80"
-            alt="Banner"
-            class="banner-img"
-          />
-          <div class="overlay"></div>
+<div class="mp-page">
+  <div *ngFor="let userData of loggedInUserDetails" class="app-card mp-card">
+    <div class="mp-hero">
+      <div class="mp-avatar">
+        {{ (userData.firstName || 'U').charAt(0).toUpperCase() }}{{ (userData.lastName || '').charAt(0).toUpperCase() }}
+      </div>
+      <div class="mp-identity">
+        <h3>{{ userData.firstName }} {{ userData.lastName }}</h3>
+        <div class="mp-badges">
+          <span class="app-badge app-badge-success text-uppercase">{{ userData.customerType }}</span>
+          <span class="mp-id-pill">Account ID #{{ userData.id }}</span>
+        </div>
+      </div>
+      <button type="button" class="btn-app-outline mp-hero-edit" (click)="onEditProfile(userData)">
+        <i class="bi bi-pencil"></i> Update Details
+      </button>
+    </div>
 
-          <div class="profile-info d-flex align-items-center px-4 py-4">
-            <img
-              src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png"
-              alt="User"
-              class="profile-avatar me-3"
-            />
-            <div>
-              <h3 class="mb-1 fw-bold">{{ userData.firstName }} {{ userData.lastName }}</h3>
-              <span class="badge bg-gradient-primary text-uppercase">
-                {{ userData.customerType }}
-              </span>
+    <div class="row g-4 mt-2">
+      <div class="col-md-6">
+        <div class="mp-info-box">
+          <h6 class="mp-box-title"><i class="bi bi-person-badge"></i> Personal Details</h6>
+          <div class="mp-field-row">
+            <span>Full Name</span>
+            <strong>{{ userData.firstName }} {{ userData.lastName }}</strong>
+          </div>
+          <div class="mp-field-row">
+            <span>Email Address</span>
+            <strong>{{ userData.email }}</strong>
+          </div>
+          <div class="mp-field-row">
+            <span>Phone Number</span>
+            <strong>{{ userData.phone || 'Not set' }}</strong>
+          </div>
+          <div class="mp-field-row">
+            <span>Account Role</span>
+            <strong class="text-capitalize">{{ userData.customerType }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="mp-info-box">
+          <h6 class="mp-box-title"><i class="bi bi-geo-alt"></i> Address Details</h6>
+          <ng-container *ngIf="userData.UserAddress && userData.UserAddress.length > 0; else noAddress">
+            <div class="mp-field-row">
+              <span>Street Address</span>
+              <strong>{{ userData.UserAddress[0].address }}</strong>
             </div>
-            <div class="ms-auto">
-              <button class="btn btn-outline-light rounded-pill px-3" (click)="onEditProfile(userData)">
-                <i class="fa fa-pencil me-2"></i>Edit
+            <div class="mp-field-row">
+              <span>City</span>
+              <strong>{{ userData.UserAddress[0].city }}</strong>
+            </div>
+            <div class="mp-field-row">
+              <span>State</span>
+              <strong>{{ userData.UserAddress[0].state }}</strong>
+            </div>
+            <div class="mp-field-row">
+              <span>ZIP Code</span>
+              <strong>{{ userData.UserAddress[0].zipCode }}</strong>
+            </div>
+          </ng-container>
+          <ng-template #noAddress>
+            <div class="mp-empty-address">
+              <i class="bi bi-pin-map"></i>
+              <p>No saved address found yet.</p>
+              <button type="button" class="btn-app-outline btn-sm" (click)="onEditProfile(userData)">
+                Add Address
               </button>
             </div>
-          </div>
+          </ng-template>
         </div>
-
-        <!-- Profile Content -->
-        <div class="profile-content p-4">
-          <div class="row g-4">
-            
-            <!-- Personal Info -->
-            <div class="col-md-6">
-              <div class="glass-card p-3 h-100">
-                <h6 class="text-uppercase text-muted fw-semibold mb-3">
-                  <i class="fa fa-user-circle me-2 text-primary"></i>Personal Details
-                </h6>
-                <ul class="list-unstyled small mb-0">
-                  <li><i class="fa fa-envelope me-2 text-primary"></i><strong>Email:</strong> {{ userData.email }}</li>
-                  <li><i class="fa fa-phone me-2 text-primary"></i><strong>Phone:</strong> {{ userData.phone }}</li>
-                  <li><i class="fa fa-id-badge me-2 text-primary"></i><strong>User ID:</strong> {{ userData.userId }}</li>
-                </ul>
-              </div>
-            </div>
-
-            <!-- Address Info -->
-            <div class="col-md-6">
-              <div class="glass-card p-3 h-100">
-                <h6 class="text-uppercase text-muted fw-semibold mb-3">
-                  <i class="fa fa-map-marker me-2 text-danger"></i>Address Details
-                </h6>
-
-                <ng-container *ngIf="userData.UserAddress && userData.UserAddress.length > 0; else noAddress">
-                  <ul class="list-unstyled small mb-0">
-                    <li><strong>Address:</strong> {{ userData.UserAddress[0].address }}</li>
-                    <li><strong>City:</strong> {{ userData.UserAddress[0].city }}</li>
-                    <li><strong>State:</strong> {{ userData.UserAddress[0].state }}</li>
-                    <li><strong>Zip Code:</strong> {{ userData.UserAddress[0].zipCode }}</li>
-                  </ul>
-                </ng-container>
-
-                <ng-template #noAddress>
-                  <p class="text-muted mb-0">No address information found</p>
-                </ng-template>
-              </div>
-            </div>
-
-          </div>
-        </div>
-
       </div>
     </div>
   </div>
 </div>
 
+<!-- Edit Profile Modal -->
 <div
   class="modal fade"
   id="editProfileModal"
   tabindex="-1"
+  aria-labelledby="editProfileModalLabel"
   aria-hidden="true"
 >
-  <div class="modal-dialog modal-dialog-centered modal-lg">
-    <div class="modal-content border-0 rounded-4">
-
-      <!-- Header -->
-      <div class="modal-header bg-dark text-white">
-        <h5 class="modal-title">
-          <i class="fa fa-pencil me-2"></i>Edit Profile
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content mp-modal-content">
+      <div class="modal-header mp-modal-header">
+        <h5 class="modal-title" id="editProfileModalLabel">
+          <i class="bi bi-person-gear me-2"></i>Edit Profile Details
         </h5>
-
-        <button
-          type="button"
-          class="btn-close btn-close-white"
-          data-bs-dismiss="modal"
-        ></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
 
-      <!-- Body -->
       <div class="modal-body p-4">
+        <form [formGroup]="editProfileForm" novalidate>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">First Name <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                class="form-control"
+                formControlName="firstName"
+                [ngClass]="{'is-invalid': editProfileForm.get('firstName')?.touched && editProfileForm.get('firstName')?.invalid}"
+              />
+              <div class="invalid-feedback">First name is required.</div>
+            </div>
 
-        <form [formGroup]="editProfileForm">
+            <div class="col-md-6">
+              <label class="form-label">Last Name <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                class="form-control"
+                formControlName="lastName"
+                [ngClass]="{'is-invalid': editProfileForm.get('lastName')?.touched && editProfileForm.get('lastName')?.invalid}"
+              />
+              <div class="invalid-feedback">Last name is required.</div>
+            </div>
 
-  <div class="row">
+            <div class="col-md-6">
+              <label class="form-label">Email Address</label>
+              <input type="email" class="form-control" formControlName="email" readonly />
+            </div>
 
-    <!-- First Name -->
-    <div class="col-md-6 mb-3">
+            <div class="col-md-6">
+              <label class="form-label">Account Role</label>
+              <input type="text" class="form-control text-capitalize" formControlName="customerType" readonly />
+            </div>
 
-      <label class="form-label fw-semibold">
-        First Name <span class="text-danger">*</span>
-      </label>
+            <div class="col-md-6">
+              <label class="form-label">Phone Number <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                class="form-control"
+                formControlName="phone"
+                maxlength="10"
+                (keypress)="allowOnlyNumbers($event)"
+                [ngClass]="{'is-invalid': editProfileForm.get('phone')?.touched && editProfileForm.get('phone')?.invalid}"
+              />
+              <div class="invalid-feedback">Enter a valid 10-digit phone number.</div>
+            </div>
 
-      <input
-        type="text"
-        class="form-control"
-        formControlName="firstName"
-        [ngClass]="{
-          'is-invalid':
-          editProfileForm.get('firstName')?.touched &&
-          editProfileForm.get('firstName')?.invalid
-        }"
-      >
+            <div class="col-md-6">
+              <label class="form-label">ZIP Code <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                class="form-control"
+                formControlName="zipCode"
+                maxlength="6"
+                (keypress)="allowOnlyNumbers($event)"
+                [ngClass]="{'is-invalid': editProfileForm.get('zipCode')?.touched && editProfileForm.get('zipCode')?.invalid}"
+              />
+              <div class="invalid-feedback">Enter a valid 6-digit ZIP code.</div>
+            </div>
 
-    </div>
+            <div class="col-md-6">
+              <label class="form-label">City <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                class="form-control"
+                formControlName="city"
+                [ngClass]="{'is-invalid': editProfileForm.get('city')?.touched && editProfileForm.get('city')?.invalid}"
+              />
+              <div class="invalid-feedback">City is required.</div>
+            </div>
 
-    <!-- Last Name -->
-    <div class="col-md-6 mb-3">
+            <div class="col-md-6">
+              <label class="form-label">State <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                class="form-control"
+                formControlName="state"
+                [ngClass]="{'is-invalid': editProfileForm.get('state')?.touched && editProfileForm.get('state')?.invalid}"
+              />
+              <div class="invalid-feedback">State is required.</div>
+            </div>
 
-      <label class="form-label fw-semibold">
-        Last Name <span class="text-danger">*</span>
-      </label>
-
-      <input
-        type="text"
-        class="form-control"
-        formControlName="lastName"
-        [ngClass]="{
-          'is-invalid':
-          editProfileForm.get('lastName')?.touched &&
-          editProfileForm.get('lastName')?.invalid
-        }"
-      >
-
-    </div>
-
-    <!-- Email -->
-    <div class="col-md-6 mb-3">
-
-      <label class="form-label fw-semibold">
-        Email
-      </label>
-
-      <input
-        type="email"
-        class="form-control readonly-input"
-        formControlName="email"
-        readonly
-      >
-
-    </div>
-
-    <!-- Phone -->
-    <div class="col-md-6 mb-3">
-
-  <label class="form-label fw-semibold">
-    Phone <span class="text-danger">*</span>
-  </label>
-
-  <input
-    type="text"
-    class="form-control"
-    formControlName="phone"
-    maxlength="10"
-    (keypress)="allowOnlyNumbers($event)"
-    [ngClass]="{
-      'is-invalid':
-      editProfileForm.get('phone')?.touched &&
-      editProfileForm.get('phone')?.invalid
-    }"
-  >
-
-  <div
-    class="invalid-feedback"
-    *ngIf="
-      editProfileForm.get('phone')?.touched &&
-      editProfileForm.get('phone')?.errors?.['required']
-    "
-  >
-    Phone number is required
-  </div>
-
-  <div
-    class="invalid-feedback"
-    *ngIf="
-      editProfileForm.get('phone')?.touched &&
-      editProfileForm.get('phone')?.errors?.['pattern']
-    "
-  >
-    Enter valid 10 digit phone number
-  </div>
-
-</div>
-
-    <!-- Customer Type -->
-    <div class="col-md-6 mb-3">
-
-      <label class="form-label fw-semibold">
-        Customer Type
-      </label>
-
-      <input
-        type="text"
-        class="form-control readonly-input"
-        formControlName="customerType"
-        readonly
-      >
-
-    </div>
-
-    <!-- Zip Code -->
-    <div class="col-md-6 mb-3">
-
-  <label class="form-label fw-semibold">
-    Zip Code <span class="text-danger">*</span>
-  </label>
-
-  <input
-    type="text"
-    class="form-control"
-    formControlName="zipCode"
-    maxlength="6"
-    (keypress)="allowOnlyNumbers($event)"
-    [ngClass]="{
-      'is-invalid':
-      editProfileForm.get('zipCode')?.touched &&
-      editProfileForm.get('zipCode')?.invalid
-    }"
-  >
-
-  <div
-    class="invalid-feedback"
-    *ngIf="
-      editProfileForm.get('zipCode')?.touched &&
-      editProfileForm.get('zipCode')?.errors?.['required']
-    "
-  >
-    Zip code is required
-  </div>
-
-  <div
-    class="invalid-feedback"
-    *ngIf="
-      editProfileForm.get('zipCode')?.touched &&
-      editProfileForm.get('zipCode')?.errors?.['pattern']
-    "
-  >
-    Enter valid 6 digit zip code
-  </div>
-
-</div>
-
-    <!-- City -->
-    <div class="col-md-6 mb-3">
-
-      <label class="form-label fw-semibold">
-        City <span class="text-danger">*</span>
-      </label>
-
-      <input
-        type="text"
-        class="form-control"
-        formControlName="city"
-      >
-
-    </div>
-
-    <!-- State -->
-    <div class="col-md-6 mb-3">
-
-      <label class="form-label fw-semibold">
-        State <span class="text-danger">*</span>
-      </label>
-
-      <input
-        type="text"
-        class="form-control"
-        formControlName="state"
-      >
-
-    </div>
-
-    <!-- Address -->
-    <div class="col-12 mb-3">
-
-      <label class="form-label fw-semibold">
-        Address <span class="text-danger">*</span>
-      </label>
-
-      <textarea
-        rows="3"
-        class="form-control"
-        formControlName="address"
-      ></textarea>
-
-    </div>
-
-  </div>
-
-</form>
-
+            <div class="col-12">
+              <label class="form-label">Street Address <span class="text-danger">*</span></label>
+              <textarea
+                rows="3"
+                class="form-control"
+                formControlName="address"
+                [ngClass]="{'is-invalid': editProfileForm.get('address')?.touched && editProfileForm.get('address')?.invalid}"
+              ></textarea>
+              <div class="invalid-feedback">Address is required.</div>
+            </div>
+          </div>
+        </form>
       </div>
 
-      <!-- Footer -->
-      <div class="modal-footer">
-
-        <button
-          class="btn btn-secondary"
-          data-bs-dismiss="modal"
-        >
-          Cancel
+      <div class="modal-footer border-0 px-4 pb-4 pt-0">
+        <button type="button" class="btn-app-outline" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn-app-primary" (click)="updateProfile()">
+          <i class="bi bi-check2-circle"></i> Update Profile
         </button>
-
-        <button
-          class="btn btn-primary"
-          (click)="updateProfile()"
-        >
-          Update Profile
-        </button>
-
       </div>
-
     </div>
   </div>
 </div>
-

@@ -78,11 +78,14 @@ export class CartService {
   
   
   removeSavedItemFromCart(productId: string) {
-    alert("removeSavedItemFromCart called with productId: " + productId);
-    // this.cartItems = this.cartItems.filter(item => item.productId !== productId);
     this.updateCartCount();
-    // const headers = this.getHeaders();
     return this.http.delete<any>(`${this.environment.ADDTOCART.DELETE_CART_FROM_SAVED_ITEM}${productId}`);
+  }
+
+  resetState(): void {
+    this.productId.next(0);
+    this.cartItems = [];
+    this.cartCountSource.next(0);
   }
 
   updateCartCountFromServer(guestUserId: string): void {
@@ -124,15 +127,15 @@ export class CartService {
 
 
   getCustomerOrders(customerId: number): Observable<any> {
-    return this.http.get<any>(`${this.base}/customer/${customerId}`);
+    return this.http.get<any>(`${this.base}customer/${customerId}`);
   }
 
   getOrderById(orderId: string): Observable<any> {
-    return this.http.get<any>(`${this.base}/${orderId}`);
+    return this.http.get<any>(`${this.environment.PRODUCT.GET_ORDER_BY_ID}${orderId}`);
   }
 
   updateStatus(orderId: string, status: string): Observable<any> {
-    return this.http.put<any>(`${this.base}/${orderId}/status`, { status });
+    return this.http.put<any>(`${this.base}orders/${orderId}/status`, { status });
   }
 
 

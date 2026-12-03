@@ -1,159 +1,116 @@
-<div>
-  <div class="banner">
-    <i class="fa fa-arrow-left back-icon" aria-hidden="true"
-      routerLink="/fashionflair/dashboard/products/view/products-details"></i>
-    <b>Product Images</b>
-  </div>
-
-<div class="container-fluid p-2">
-<div class="card shadow-lg">
-  <div class="card-header title text-center">
-    Product Image
-  </div>
-<div class="card-body">
-  <!-- Product Details -->
-  <div class="product-details mb-4" *ngIf="selectedProduct">
-    <div class="row mb-3">
-      <div class="col-12 col-md-4 col-lg-4 col-sm-6">
-        <p><strong>Product:</strong> {{ selectedProduct.productName }}</p>
-        <p><strong>Price:</strong> ${{ selectedProduct.price }}</p>
-      </div>
-      <div class="col-12 col-md-4 col-lg-4 col-sm-6">
-        <p><strong>Category:</strong> {{ selectedProduct.mainCategory?.categoryName }}</p>
-        <p><strong>Subcategory:</strong> {{ selectedProduct.subcategory?.subCategoryName }}</p>
-      </div>
-      <div class="col-12 col-md-4 col-lg-4 col-sm-6">
-        <p><strong>Material:</strong> {{ selectedProduct.materialType }}</p>
-        <p><strong>Brand:</strong> {{ selectedProduct.brand }}</p>
-      </div>
+<div class="banner">
+  <div class="d-flex align-items-center gap-3">
+    <a class="back-pill" routerLink="/fashionflair/dashboard/products/view/products-details" title="Back to Product Overview">
+      <i class="bi bi-arrow-left"></i>
+    </a>
+    <div>
+      <h1>Product Images</h1>
+      <p class="banner-subtitle">Upload and preview gallery photos for your product listing</p>
     </div>
+  </div>
+</div>
 
-    <hr class="my-4" />
-
-    <div class="d-flex">
-      <h5 class="text-left form-heading-text">Add Images</h5>
+<div class="pi-page">
+  <!-- Summary Header -->
+  <div class="app-card pi-summary mb-4" *ngIf="selectedProduct">
+    <div class="pi-summary-item">
+      <span>Product</span>
+      <strong>{{ selectedProduct.productName }}</strong>
+    </div>
+    <div class="pi-summary-item">
+      <span>Brand</span>
+      <strong>{{ selectedProduct.brand || '—' }}</strong>
+    </div>
+    <div class="pi-summary-item">
+      <span>Category</span>
+      <strong>{{ selectedProduct.mainCategory?.categoryName || '—' }} / {{ selectedProduct.subcategory?.subCategoryName || '—' }}</strong>
+    </div>
+    <div class="pi-summary-item">
+      <span>Price</span>
+      <strong class="text-success">₹{{ selectedProduct.price | number:'1.2-2' }}</strong>
     </div>
   </div>
 
-  <form [formGroup]="productImageForm" (ngSubmit)="onSubmit()">
-    <div class="row">
-      <!-- Single Card for Image Titles, Uploads, and View Images -->
-      <div class="col-12">
-       
-            <div class="row">
-              <!-- Image Titles Section -->
-              <div class="col-12 col-xl-4 col-lg-4 col-md-12 col-sm-12 mb-4">
-                <h5 class="text-secondary mb-3">
-                  <i class="fa fa-font me-2"></i> Image Titles
-                </h5>
-                <div class="row">
-                  <div *ngFor="let control of imageNames; let i = index" class="col-12 mb-3">
-                    <div class="input-group">
-                      <span class="input-group-text">
-                        <i class="fa fa-image" aria-hidden="true"></i>
-                      </span>
-                      <div class="form-floating flex-grow-1">
-                        <input
-                          type="text"
-                          class="form-control border-outline"
-                          placeholder="Image Title"
-                          [formControlName]="control"
-                          [ngClass]="{
-                            'is-invalid':
-                              productImageForm.get(control)?.invalid &&
-                              productImageForm.get(control)?.touched
-                          }"
-                        />
-                        <label for="imageName{{ i }}">Image Title</label>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+  <div class="app-card pi-card">
+    <form [formGroup]="productImageForm" (ngSubmit)="onSubmit()" novalidate>
+      <div class="row g-4">
+        <!-- Titles -->
+        <div class="col-12 col-lg-4">
+          <div class="pi-section-head">
+            <i class="bi bi-fonts"></i>
+            <span>Image Titles</span>
+          </div>
+          <div *ngFor="let control of imageNames; let i = index" class="mb-3">
+            <label class="form-label" [attr.for]="'imageName' + i">Image {{ i + 1 }} Title</label>
+            <input
+              [id]="'imageName' + i"
+              type="text"
+              class="form-control"
+              placeholder="e.g. Front View, Back Detail"
+              [formControlName]="control"
+              [ngClass]="{'is-invalid': productImageForm.get(control)?.invalid && productImageForm.get(control)?.touched}"
+            />
+          </div>
+        </div>
 
-              <!-- Image Uploads Section -->
-              <div class="col-12 col-xl-4 col-lg-4 col-md-12 col-sm-12 mb-4">
-                <h5 class="text-secondary mb-3">
-                  <i class="fa fa-upload me-2"></i> Upload Images
-                </h5>
-                <div class="row">
-                  <div *ngFor="let control of imageFiles; let i = index" class="col-12 mb-3">
-                    <div class="input-group">
-                      <span class="input-group-text">
-                        <i class="fa fa-file" aria-hidden="true"></i>
-                      </span>
-                      <input
-                        type="file"
-                        class="form-control border-outline"
-                        [formControlName]="control"
-                        (change)="onFileSelected($event, i)"
-                        accept=".jpg, .jpeg, .png"
-                        [ngClass]="{
-                          'is-invalid':
-                            productImageForm.get(control)?.invalid &&
-                            productImageForm.get(control)?.touched
-                        }"
-                      />
-                    </div>
-                    <small class="text-muted">Supported formats: .jpg, .jpeg, .png</small>
-                  </div>
-                </div>
-              </div>
+        <!-- Uploads -->
+        <div class="col-12 col-lg-4">
+          <div class="pi-section-head">
+            <i class="bi bi-cloud-upload"></i>
+            <span>Upload Files (.jpg, .jpeg, .png)</span>
+          </div>
+          <div *ngFor="let control of imageFiles; let i = index" class="mb-3">
+            <label class="form-label">Select File {{ i + 1 }}</label>
+            <input
+              type="file"
+              class="form-control"
+              [formControlName]="control"
+              (change)="onFileSelected($event, i)"
+              accept=".jpg, .jpeg, .png"
+              [ngClass]="{'is-invalid': productImageForm.get(control)?.invalid && productImageForm.get(control)?.touched}"
+            />
+          </div>
+        </div>
 
-              <!-- View Images Section -->
-              <div class="col-12 col-xl-4 col-lg-4 col-md-12 col-sm-12 mb-4">
-                <h5 class="text-secondary mb-3">
-                  <i class="fa fa-eye me-2"></i> View Images
-                </h5>
-                <div class="row">
-                  <div class="product-container-alt" *ngIf="selectedProduct">
-                    <div class="product-images-alt">
-                      <!-- Main Product Image -->
-                      <div class="main-image-container-alt">
-                        <img [src]="mainImage" alt="Main Product Image" class="main-image-alt" />
-                      </div>
+        <!-- Existing Gallery Preview -->
+        <div class="col-12 col-lg-4">
+          <div class="pi-section-head">
+            <i class="bi bi-images"></i>
+            <span>Current Gallery</span>
+          </div>
 
-                      <!-- Thumbnail Images -->
-                      <div class="thumbnail-container-alt" *ngIf="!noImagesFound; else noImageTemplate">
-                        <img *ngFor="let image of selectedProduct.productImages"
-                          [src]="'data:image/png;base64,' + image.images"
-                          [class.selected]="('data:image/png;base64,' + image.images) === selectedImage"
-                          alt="Thumbnail" class="thumbnail-alt"
-                          (click)="changeMainImage('data:image/png;base64,' + image.images)" />
-                      </div>
-
-                      <!-- No Images Template -->
-                      <ng-template #noImageTemplate>
-                        <div class="d-flex justify-content-between align-items-center">
-                          <p class="text-danger mb-0">No images available for this product.</p>
-                         
-                        </div>
-                      </ng-template>
-                    </div>
-                  </div>
-                </div>
-              </div>
+          <div *ngIf="selectedProduct" class="pi-gallery">
+            <div class="pi-main-wrap">
+              <img [src]="mainImage" alt="Main Product Image" class="pi-main-img" />
             </div>
 
-            <!-- Action Buttons -->
-            <div class="row mt-4">
-              <div class="col-12">
-                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-                  <button class="btn px-4 py-2" type="submit" [disabled]="!isFormValid()">
-                    Upload
-                  </button>
-                  <button class="btn px-4 py-2" type="button" routerLink="/fashionflair/dashboard">
-                    Cancel
-                  </button>
-                </div>
-              </div>
+            <div class="pi-thumbs" *ngIf="!noImagesFound; else noImageTemplate">
+              <button
+                type="button"
+                class="pi-thumb-btn"
+                *ngFor="let image of selectedProduct.productImages"
+                [class.active]="('data:image/png;base64,' + image.images) === selectedImage"
+                (click)="changeMainImage('data:image/png;base64,' + image.images)"
+              >
+                <img [src]="'data:image/png;base64,' + image.images" alt="Thumbnail" />
+              </button>
             </div>
-          
-      </div>
-    </div>
-  </form>
-</div>
-</div>
-</div>
 
+            <ng-template #noImageTemplate>
+              <p class="text-muted small text-center mt-3 mb-0">No images uploaded for this product yet.</p>
+            </ng-template>
+          </div>
+        </div>
+      </div>
+
+      <div class="pi-actions">
+        <button class="btn-app-outline" type="button" routerLink="/fashionflair/dashboard/products/view/products-details">
+          Cancel
+        </button>
+        <button class="btn-app-primary" type="submit" [disabled]="!isFormValid()">
+          <i class="bi bi-upload"></i> Upload Images
+        </button>
+      </div>
+    </form>
+  </div>
 </div>

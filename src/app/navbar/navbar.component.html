@@ -1,241 +1,171 @@
-<!-- navbar -->
-
-<div class="sticky-top">
-  <nav class="navbar navbar-expand-lg navbar-light">
-    <div class="container">
-      <a class="navbar-brand" href="#">
-        <img src="../../assets/Images/ff_navbar_logo.svg" alt="logo" class="w-25">
-        <h3 class="d-inline fw-bold">FASHION FLAIR</h3>
+<nav class="ff-navbar sticky-top">
+  <div class="container">
+    <div class="ff-nav-inner">
+      <!-- Brand Logo -->
+      <a class="ff-brand-link" routerLink="/">
+        <img src="assets/brand/logo-dark.svg" alt="FashionFlair" height="36" />
       </a>
 
-      <!-- <Link to="/" className="flex items-center space-x-2">
-            <div className="w-8 h-8 bg-[rgb(246,193,71)] rounded-full flex items-center justify-center">
-              <span className="text-[rgb(8,71,22)] font-bold text-lg">F</span>
+      <!-- Search Bar -->
+      <form class="ff-search-bar" (ngSubmit)="onSearchSubmit()">
+        <div class="dropdown">
+          <button
+            class="ff-all-cat-btn dropdown-toggle"
+            type="button"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
+          >
+            Categories
+          </button>
+          <div class="dropdown-menu ff-cat-dropdown p-3">
+            <div class="row g-3" *ngIf="main_category.length > 0; else noCats">
+              <div class="col-md-4" *ngFor="let category of main_category">
+                <h6 class="ff-cat-heading">{{ category.categoryName }}</h6>
+                <button
+                  type="button"
+                  *ngFor="let subCategory of category?.subCategories"
+                  class="dropdown-item ff-cat-item"
+                  (click)="selectSubCategoryFilter(subCategory?.subCategoryName)"
+                >
+                  {{ subCategory?.subCategoryName }}
+                </button>
+              </div>
             </div>
-            <span className="text-xl font-bold text-[rgb(246,193,71)]">FASHION FLAIR</span>
-          </Link> -->
-      <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasMenu"
-        aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
+            <ng-template #noCats>
+              <div class="text-muted small px-2">Browse featured categories below</div>
+            </ng-template>
+          </div>
+        </div>
+
+        <input
+          type="text"
+          class="ff-search-input"
+          placeholder="Search products, brands, styles..."
+          [(ngModel)]="searchTerm"
+          name="searchTerm"
+          (input)="onSearchInput()"
+          aria-label="Search products"
+        />
+
+        <button
+          *ngIf="searchTerm"
+          type="button"
+          class="ff-search-clear"
+          (click)="clearSearch()"
+          aria-label="Clear search"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+
+        <button class="ff-search-submit" type="submit" aria-label="Search">
+          <i class="bi bi-search"></i>
+        </button>
+      </form>
+
+      <!-- Desktop Nav Links -->
+      <div class="d-none d-lg-flex align-items-center gap-1">
+        <div class="nav-item dropdown" (mouseenter)="menOpen = true; showCategory('men')" (mouseleave)="menOpen = false">
+          <a class="ff-nav-link dropdown-toggle" href="#" (click)="showCategory('men'); $event.preventDefault()">Men</a>
+          <div class="dropdown-menu ff-mega-menu" [class.show]="menOpen && selectedCategoryName === 'MEN'">
+            <div *ngFor="let category of menCategories" class="mb-2">
+              <h6 class="ff-cat-heading">{{ category.categoryName }}</h6>
+              <button
+                type="button"
+                class="dropdown-item ff-cat-item"
+                *ngFor="let subCategory of category.subCategories"
+                (click)="selectSubCategoryFilter(subCategory.subCategoryName)"
+              >
+                {{ subCategory.subCategoryName }}
+              </button>
+            </div>
+            <div *ngIf="menCategories.length === 0" class="text-muted small p-2">Explore Men's Collection</div>
+          </div>
+        </div>
+
+        <div class="nav-item dropdown" (mouseenter)="womenOpen = true; showCategory('women')" (mouseleave)="womenOpen = false">
+          <a class="ff-nav-link dropdown-toggle" href="#" (click)="showCategory('women'); $event.preventDefault()">Women</a>
+          <div class="dropdown-menu ff-mega-menu" [class.show]="womenOpen && selectedCategoryName === 'WOMEN'">
+            <div *ngFor="let category of womenCategories" class="mb-2">
+              <h6 class="ff-cat-heading">{{ category.categoryName }}</h6>
+              <button
+                type="button"
+                class="dropdown-item ff-cat-item"
+                *ngFor="let subCategory of category.subCategories"
+                (click)="selectSubCategoryFilter(subCategory.subCategoryName)"
+              >
+                {{ subCategory.subCategoryName }}
+              </button>
+            </div>
+            <div *ngIf="womenCategories.length === 0" class="text-muted small p-2">Explore Women's Collection</div>
+          </div>
+        </div>
+
+        <div class="nav-item dropdown" (mouseenter)="kidsOpen = true; showCategory('kids')" (mouseleave)="kidsOpen = false">
+          <a class="ff-nav-link dropdown-toggle" href="#" (click)="showCategory('kids'); $event.preventDefault()">Kids</a>
+          <div class="dropdown-menu ff-mega-menu" [class.show]="kidsOpen && selectedCategoryName === 'KIDS'">
+            <div *ngFor="let category of kidsCategories" class="mb-2">
+              <h6 class="ff-cat-heading">{{ category.categoryName }}</h6>
+              <button
+                type="button"
+                class="dropdown-item ff-cat-item"
+                *ngFor="let subCategory of category.subCategories"
+                (click)="selectSubCategoryFilter(subCategory.subCategoryName)"
+              >
+                {{ subCategory.subCategoryName }}
+              </button>
+            </div>
+            <div *ngIf="kidsCategories.length === 0" class="text-muted small p-2">Explore Kids' Collection</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Menu Toggle -->
+      <button
+        class="btn btn-outline-secondary d-lg-none ff-mobile-toggle"
+        type="button"
+        data-bs-toggle="offcanvas"
+        data-bs-target="#offcanvasMenu"
+        aria-label="Open menu"
+      >
+        <i class="bi bi-list fs-5"></i>
       </button>
-
-      <!-- <div class="input-group">
-        <div class="input-group-prepend">
-          <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-haspopup="true"
-            aria-expanded="false">All</button>
-          <div class="dropdown-menu">
-            <div class="row">
-              Loop through main categories
-              <div class="col-lg-3" *ngFor="let category of main_category">
-                <h6 class="categoriesTitle">{{ category.categoryName }}</h6>
-              
-                Loop through subcategories for each main category
-                <a *ngFor="let subCategory of category.subCategories" class="dropdown-item" href="#">
-                  {{ subCategory.subCategoryName }}
-                </a>
-              </div>
-              
-            </div>
-          </div>
-        </div>
-        ALL Dropdown 
-        <div class="input-group-prepend">
-          <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-haspopup="true"
-            aria-expanded="false">All</button>
-          <div class="dropdown-menu custom-dropdown">
-            <div class="row">
-              <div class="col-lg-3" *ngFor="let category of main_category">
-                <h6 class="categoriesTitle">{{ category.categoryName }}</h6>
-                <a *ngFor="let subCategory of category.subCategories" class="dropdown-item" href="#">
-                  {{ subCategory.subCategoryName }}
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>cancel
-
-        <input type="text" class="form-control" placeholder="Search" aria-label="Text input with dropdown button">
-        <div class="input-group-append">
-          <button class="btn btn-secondary" type="button"><i class="bi bi-search"></i></button>
-        </div>
-      </div> -->
-
-      <div class="input-group">
-  <div class="input-group-prepend dropdown">
-    <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-      All
-    </button>
-    <div class="dropdown-menu p-3">
-      <div class="row">
-        <div class="col-lg-3" *ngFor="let category of main_category">
-          <h6 class="categoriesTitle">{{ category.categoryName }}</h6>
-          <a *ngFor="let subCategory of category?.subCategories" class="dropdown-item" href="#">
-            {{ subCategory?.subCategoryName }}
-          </a>
-        </div>
-      </div>
     </div>
   </div>
 
-  <input type="text" class="form-control" placeholder="Search" aria-label="Text input with dropdown button">
-
-  <div class="input-group-append">
-    <button class="btn btn-secondary" type="button"><i class="bi bi-search"></i></button>
-  </div>
-</div>
-
-
-
-      <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasMenu" aria-labelledby="offcanvasMenuLabel">
-        <div class="offcanvas-header">
-          <h5 class="offcanvas-title" id="offcanvasMenuLabel">Menu</h5>
-          <button type="button" class="btn-close text-reset cancelBtn" data-bs-dismiss="offcanvas"
-            aria-label="Close"></button>
-        </div>
-        <div class="offcanvas-body">
-          <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
-            <!-- MEN Dropdown -->
-            <li class="nav-item dropdown" (mouseenter)="menOpen = true" (mouseleave)="menOpen = false">
-              <a class="nav-link fw-bold dropdown-toggle" href="#" role="button" (click)="showCategory('men'); $event.preventDefault()">
-                MEN
-              </a>
-              <div class="dropdown-menu mega-dropdown" [class.show]="menOpen && selectedCategoryName === 'MEN'">
-                <div class="dropdown-container" *ngIf="selectedCategoryName === 'MEN'">
-                  <div *ngFor="let category of menCategories" class="category-block">
-                    <h6 class="categoriesTitle">{{ category.categoryName }}</h6>
-                    <div class="row">
-                      <div class="col-md-4" *ngFor="let subCategory of category.subCategories">
-                        <a class="dropdown-item" href="#">{{ subCategory.subCategoryName }}</a>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </li>
-
-            <!-- WOMEN Dropdown -->
-            <li class="nav-item dropdown" (mouseenter)="womenOpen = true" (mouseleave)="womenOpen = false">
-              <a class="nav-link fw-bold dropdown-toggle" href="#" role="button" (click)="showCategory('women'); $event.preventDefault()">
-                WOMEN
-              </a>
-              <div class="dropdown-menu mega-dropdown" [class.show]="womenOpen && selectedCategoryName === 'WOMEN'">
-                <div class="dropdown-container" *ngIf="selectedCategoryName === 'WOMEN'">
-                  <div *ngFor="let category of womenCategories" class="category-block">
-                    <h6 class="categoriesTitle">{{ category.categoryName }}</h6>
-                    <div class="row">
-                      <div class="col-md-4" *ngFor="let subCategory of category.subCategories">
-                        <a class="dropdown-item" href="#">{{ subCategory.subCategoryName }}</a>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </li>
-
-            <!-- KIDS Dropdown -->
-            <li class="nav-item dropdown" (mouseenter)="kidsOpen = true" (mouseleave)="kidsOpen = false">
-              <a class="nav-link fw-bold dropdown-toggle" href="#" role="button" (click)="showCategory('kids'); $event.preventDefault()">
-                KIDS
-              </a>
-              <div class="dropdown-menu mega-dropdown" [class.show]="kidsOpen && selectedCategoryName === 'KIDS'">
-                <div class="dropdown-container" *ngIf="selectedCategoryName === 'KIDS'">
-                  <div *ngFor="let category of kidsCategories" class="category-block">
-                    <h6 class="categoriesTitle">{{ category.categoryName }}</h6>
-                    <div class="row">
-                      <div class="col-md-4" *ngFor="let subCategory of category.subCategories">
-                        <a class="dropdown-item" href="#">{{ subCategory.subCategoryName }}</a>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </li>
-          </ul>
-        </div>
-<!--1. <div class="offcanvas-body">
-    <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
-
-      
-      <li class="nav-item dropdown position-static">
-        <a class="nav-link fw-bold dropdown-toggle" href="#" id="menDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-          MEN
-        </a>
-        <div class="dropdown-menu mega-dropdown p-4" aria-labelledby="menDropdown">
-          <div class="row">
-            <div class="col-md-3" *ngFor="let sub of menSubcategories">
-              <a class="dropdown-item" href="#">{{ sub }}</a>
-            </div>
+  <!-- Mobile Offcanvas Drawer -->
+  <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasMenu" aria-labelledby="offcanvasMenuLabel">
+    <div class="offcanvas-header border-bottom">
+      <img src="assets/brand/logo-dark.svg" alt="FashionFlair" height="30" />
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+      <h6 class="text-uppercase text-muted small fw-bold mb-3">Shop Categories</h6>
+      <div class="d-grid gap-2 mb-4">
+        <div *ngFor="let category of main_category" class="border rounded p-2">
+          <div class="fw-semibold small mb-1">{{ category.categoryName }}</div>
+          <div class="d-flex flex-wrap gap-1">
+            <button
+              type="button"
+              class="btn btn-sm btn-light"
+              *ngFor="let sub of category.subCategories"
+              data-bs-dismiss="offcanvas"
+              (click)="selectSubCategoryFilter(sub.subCategoryName)"
+            >
+              {{ sub.subCategoryName }}
+            </button>
           </div>
         </div>
-      </li>
-
-      
-      <li class="nav-item dropdown position-static">
-        <a class="nav-link fw-bold dropdown-toggle" href="#" id="womenDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-          WOMEN
-        </a>
-        <div class="dropdown-menu mega-dropdown p-4" aria-labelledby="womenDropdown">
-          <div class="row">
-            <div class="col-md-3" *ngFor="let sub of womenSubcategories">
-              <a class="dropdown-item" href="#">{{ sub }}</a>
-            </div>
-          </div>
-        </div>
-      </li>
-
-     
-      <li class="nav-item dropdown position-static">
-        <a class="nav-link fw-bold dropdown-toggle" href="#" id="kidsDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-          KIDS
-        </a>
-        <div class="dropdown-menu mega-dropdown p-4" aria-labelledby="kidsDropdown">
-          <div class="row">
-            <div class="col-md-3" *ngFor="let sub of kidsSubcategories">
-              <a class="dropdown-item" href="#">{{ sub }}</a>
-            </div>
-          </div>
-        </div>
-      </li>
-
-    </ul>
-  </div>
-  
-  .mega-dropdown {
-  width: 100%; /* spans full width of MEN-WOMEN-KIDS */
-  left: 0;
-  right: 0;
-  border: none;
-  background: #fff;
-  box-shadow: 0px 8px 20px rgba(0,0,0,0.15);
-  border-radius: 8px;
-}
-
-.mega-dropdown .dropdown-item {
-  font-size: 14px;
-  padding: 6px 10px;
-  transition: all 0.2s ease;
-}
-
-.mega-dropdown .dropdown-item:hover {
-  background: #f6c147;
-  color: #fff;
-  border-radius: 4px;
-}
-
-.nav-link {
-  font-size: 16px;
-  padding: 10px 15px;
-  color: #333 !important;
-}
-
-.nav-link:hover {
-  color: #f6c147 !important;
-}-->
-
-
       </div>
 
-
+      <h6 class="text-uppercase text-muted small fw-bold mb-2">Account</h6>
+      <div class="d-grid gap-2">
+        <a routerLink="/viewCart" data-bs-dismiss="offcanvas" class="btn-app-outline">
+          <i class="bi bi-bag"></i> View Cart
+        </a>
+        <a routerLink="/customer-signIn" data-bs-dismiss="offcanvas" class="btn-app-primary">
+          <i class="bi bi-person"></i> Sign In / Register
+        </a>
+      </div>
     </div>
-  </nav>
-</div>
+  </div>
+</nav>

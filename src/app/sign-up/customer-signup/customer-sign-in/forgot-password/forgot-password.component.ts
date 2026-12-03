@@ -34,6 +34,9 @@ export class ForgotPasswordComponent implements OnInit {
   timeLeft: number = 300; // 5 minutes = 300 seconds
   formattedTime: string = '05:00';
   isTimerRunning: boolean = false;
+  showPassword: boolean = false;
+  showConfirmPassword: boolean = false;
+  isSubmitting: boolean = false;
   passwordCriteria = {
   minLength: false,
   uppercase: false,
@@ -318,25 +321,29 @@ onKeyDown(event: KeyboardEvent, index: number): void {
       JSON.stringify(this.passwordForm.value.newPassword)
     );
 
-    this.customerService.forgotPassword(this.signin.email,this.signin.password).subscribe(
-      response => {
+    this.customerService.forgotPassword(this.signin.email, this.signin.password).subscribe({
+      next: (response) => {
         this.spinner.hide();
-        if (response.message=='Password updated successfully') {
-          this.passwordUpdated=true;
+        this.isSubmitting = false;
+        if (response.message == 'Password updated successfully') {
+          this.passwordUpdated = true;
           this.toastr.success('Password updated successfully');
           this.isOTPVerified = true;
           setTimeout(() => {
             this.router.navigate(['/customer-signIn']);
           }, 2000);
-        }  else {
+        } else {
           this.passwordUpdated = false;
+          this.toastr.error(response?.message || 'Unable to update password.');
         }
       },
-      error => {
+      error: (error) => {
         this.spinner.hide();
+        this.isSubmitting = false;
         console.error('Error submitting form', error);
+        this.toastr.error(error?.error?.message || 'Failed to update password. Please try again.');
       }
-    );
+    });
   }
 
 //   onKeyDown(event: KeyboardEvent, index: number): void {

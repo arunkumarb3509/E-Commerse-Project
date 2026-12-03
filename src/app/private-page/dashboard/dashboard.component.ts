@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { NgxSpinnerService } from 'ngx-spinner';
+import { UserLoginService } from 'src/Services/user-login.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -7,18 +8,16 @@ import { NgxSpinnerService } from 'ngx-spinner';
   styleUrls: ['./dashboard.component.scss']
 })
 export class DashboardComponent implements OnInit {
-  constructor(private spinner: NgxSpinnerService) {
-    
-  }
+  constructor(
+    private spinner: NgxSpinnerService,
+    private userLoginService: UserLoginService
+  ) {}
 
-  ngOnInit(): void {
-  }
+  ngOnInit(): void {}
 
-  clearUser(){
+  clearUser() {
     this.spinner.show();
-    localStorage.clear();
-    window.location.href = '/customer-signIn';
+    this.userLoginService.logout('/customer-signIn');
     this.spinner.hide();
   }
-
 }

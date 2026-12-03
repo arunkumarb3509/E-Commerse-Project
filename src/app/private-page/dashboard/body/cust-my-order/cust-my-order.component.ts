@@ -23,16 +23,18 @@ orders: any[] = [];
     }
     this.cartService.getCustomerOrders(customerId).subscribe({
       next: (res) => {
-        if (res?.success) this.orders = res.orders || [];
-        else this.orders = res.orders || [];
+        this.orders = res?.data || res?.orders || [];
         this.loading = false;
       },
-      error: () => this.loading = false
+      error: () => {
+        this.orders = [];
+        this.loading = false;
+      }
     });
   }
 
   viewOrder(order: any) {
-    this.router.navigate(['/order-tracking', order._id]);
+    this.router.navigate(['/fashionflair/dashboard/order-success', order.orderId || order._id]);
   }
 
   filteredOrders() {
@@ -40,7 +42,8 @@ orders: any[] = [];
     return this.orders.filter(o => {
       if (this.filterStatus && o.status !== this.filterStatus) return false;
       if (!q) return true;
-      return (o._id && o._id.toLowerCase().includes(q)) ||
+      const oid = String(o.orderId || o._id || '').toLowerCase();
+      return oid.includes(q) ||
              (o.customerName && o.customerName.toLowerCase().includes(q));
     });
   }

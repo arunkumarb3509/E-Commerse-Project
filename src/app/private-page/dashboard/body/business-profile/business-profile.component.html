@@ -1,234 +1,208 @@
-<!-- business profile -->
-<div>
-    <div class="banner">
-      Business Profile
-    </div>
-    <div>
-      <div class="container-fluid">
-        <div class="card">
-          <div class="card-body">
-            <form class="text-center row" [formGroup]="businessProfileForm" (ngSubmit)="onSubmit()">
-              <div class="row">
-                <div class="col-12 col-xl-4 col-lg-12 col-md-12 col-sm-12 col-xs-12">
-                  <div class="row">
-                    <div class="d-flex">
-                      <span class="text-left mb-5 form-heading-text">Business Profile</span>
-                    </div>
-                  </div>
-                  <div class="row">
-                    <div class="col-12 col-xl-12 col-lg-12 col-md-8 col-sm-12 col-xs-12">    
-                    <div class="input-group mb-3">
-                      <span class="input-group-text">
-                        <i class="fa fa-user small-icon" aria-hidden="true"></i
-                      ></span>
-                      <div class="form-floating">
-                        <input
-                          type="text"
-                          class="form-control border-outline"
-                          placeholder="Company Name"
-                          [ngClass]="{'is-invalid': businessProfileForm.get('companyName')?.invalid && businessProfileForm.get('companyName')?.touched}"
-                          formControlName="companyName"
-                          required            
-                        />
-                        <label for="companyName">Name of the company</label>
-                        
-                      </div>
-                    </div>
-                    </div>
-                  </div>
-                  <div class="row">
-                    <div class="col-12 col-xl-12 col-lg-12 col-md-8 col-sm-12 col-xs-12">
-                      <div class="input-group mb-3">
-                        <span class="input-group-text">
-                          <i class="fa fa-user small-icon" aria-hidden="true"></i>
-                        </span>
-                        <div class="form-floating">
-                          <input type="text" class="form-control border-outline" id="companyOwnerName" placeholder="Company Owner's Name"
-                          formControlName="companyOwnerName" 
-                          [ngClass]="{'is-invalid': businessProfileForm.get('companyOwnerName')?.invalid && businessProfileForm.get('companyOwnerName')?.touched}"
-                          />
-                          <label for="floatingInputGroup1">Company Owner's Name</label>
-                        </div>
-                      </div>
-                    
-                    </div>
-                  </div>
-                  <div class="row">
-                    <div class="col-12 col-xl-12 col-lg-12 col-md-8 col-sm-12 col-xs-12">
-                      <div class="input-group mb-3">
-                        <span class="input-group-text">
-                          <i class="fa fa-envelope larger-icon" aria-hidden="true"></i>
-                        </span>
-                        <div class="form-floating">
-                          <input class="form-control border-outline" type="email" placeholder="Email Address" formControlName="email"
-                          [ngClass]="{'is-invalid': businessProfileForm.get('email')?.invalid && businessProfileForm.get('email')?.touched}"
-                           />
-                          <label for="email">Email address</label>
-                        </div>
-                      </div>
-                    
-                    </div>
-                  </div>
-                  <div class="row">
-                    <div class="col-12 col-xl-12 col-lg-12 col-md-8 col-sm-12 col-xs-12">
-                      <div class="input-group mb-3">
-                        <span class="input-group-text">
-                          <i class="fa fa-mobile fs-4 small-icon"></i>
-                        </span>
-                        <div class="form-floating">
-                          <input class="form-control border-outline" type="tel" placeholder="Mobile Number" formControlName="phone" 
-                          [ngClass]="{'is-invalid': businessProfileForm.get('phone')?.invalid && businessProfileForm.get('phone')?.touched}"
-                          />
-                          <label for="phone">Mobile Number</label>
-                        </div>
-                      </div>
-                     
-                    </div>
-                  </div>
-                  <div class="row">
-                    <div class="col-12 col-xl-12 col-lg-12 col-md-8 col-sm-12 col-xs-12">
-                      <div class="input-group mb-3">
-                        <span class="input-group-text">
-                          <i class="fa fa-mobile fs-4 small-icon"></i>
-                        </span>
-                        <div class="form-floating">
-                          <input class="form-control border-outline" type="tel" placeholder="Whatsapp Number" formControlName="whatsappnumber" 
-                          [ngClass]="{'is-invalid': businessProfileForm.get('whatsappnumber')?.invalid && businessProfileForm.get('whatsappnumber')?.touched}"
-                          />
-                          <label for="whatsappnumber">Whatsapp Number</label>
-                        </div>
-                      </div>
-                     
-                    </div>
-                  </div>
-                </div>
-                <div class="col-12 col-xl-4 col-lg-12 col-md-12 col-sm-12 col-xs-12">
-                  <div class="row">
-                    <div class="d-flex">
-                      <span class="text-left mb-5 form-heading-text">Address</span>
-                    </div>
-                  </div>
-                  <div class="row">
-                    <div class="col-12 col-xl-12 col-lg-12 col-md-8 col-sm-12 col-xs-12">
-                      <div class="input-group mb-3">
-                        <span class="input-group-text">
-                          <i class="fa fa-street-view small-icon" aria-hidden="true"></i>
-                        </span>
-                        <div class="form-floating">
-                          <input class="form-control border-outline" type="text" placeholder="Street Address" formControlName="streetAddress" 
-                          [ngClass]="{'is-invalid': businessProfileForm.get('streetAddress')?.invalid && businessProfileForm.get('streetAddress')?.touched}"
-                           />
-                          <label for="streetAddress">Street Address</label>
-                        </div>
-                      </div>
-                     
-                    </div>
-                  </div>
-                  <div class="row">
-                    <div class="col-12 col-xl-12 col-lg-12 col-md-8 col-sm-12 col-xs-12">
-                      <div class="input-group mb-3">
-                        <span class="input-group-text">
-                          <i class="fa fa-user small-icon" aria-hidden="true"></i>
-                        </span>
-                        <div class="form-floating">
-                          <input class="form-control border-outline" type="text" placeholder="City" formControlName="city" 
-                          [ngClass]="{'is-invalid': businessProfileForm.get('city')?.invalid && businessProfileForm.get('city')?.touched}"
-                          />
-                          <label for="floatingInputGroup1">City</label>
-                        </div>
-                      </div>
-                     
-                    </div>
-                  </div>
-                  <div class="row">
-                    <div class="col-12 col-xl-12 col-lg-12 col-md-8 col-sm-12 col-xs-12">
-                      <div class="input-group mb-3">
-                        <span class="input-group-text">
-                          <i class="fa fa-user small-icon" aria-hidden="true"></i>
-                        </span>
-                        <div class="form-floating">
-                          <input class="form-control border-outline" type="text" placeholder="Country" formControlName="country" 
-                          [ngClass]="{'is-invalid': businessProfileForm.get('country')?.invalid && businessProfileForm.get('country')?.touched}"
-                          />
-                          <label for="floatingInputGroup1">Country</label>
-                        </div>
-                      </div>
-                     
-                    </div>
-                  </div>
-                  <div class="row">
-                    <div class="col-12 col-xl-12 col-lg-12 col-md-8 col-sm-12 col-xs-12">
-                      <div class="input-group mb-3">
-                        <span class="input-group-text">
-                          <i class="fa fa-user small-icon" aria-hidden="true"></i>
-                        </span>
-                        <div class="form-floating">
-                          <input class="form-control border-outline" type="text" placeholder="State" formControlName="state" 
-                          [ngClass]="{'is-invalid': businessProfileForm.get('state')?.invalid && businessProfileForm.get('state')?.touched}"
-                          />
-                          <label for="floatingInputGroup1">State</label>
-                        </div>
-                      </div>
-                     
-                    </div>
-                  </div>
-                  <div class="row">
-                    <div class="col-12 col-xl-12 col-lg-12 col-md-8 col-sm-12 col-xs-12">
-                      <div class="input-group mb-3">
-                        <span class="input-group-text">
-                          <i class="fa fa-user small-icon" aria-hidden="true"></i>
-                        </span>
-                        <div class="form-floating">
-                          <input class="form-control border-outline" type="text" placeholder="Zipcode" formControlName="zipcode"
-                          [ngClass]="{'is-invalid': businessProfileForm.get('zipcode')?.invalid && businessProfileForm.get('zipcode')?.touched}"
-                           />
-                          <label for="floatingInputGroup1">Zipcode</label>
-                        </div>
-                      </div>
-                    
-                    </div>
-                  </div>
-                </div>
-                <div class="col-12 col-xl-4 col-lg-12 col-md-12 col-sm-12 col-xs-12">
-                  <div class="row">
-                    <div class="d-flex">
-                      <span class="text-left mb-5 form-heading-text">Website</span>
-                    </div>
-                  </div>
-                  <div class="row">
-                    <div class="col-12 col-xl-12 col-lg-12 col-md-8 col-sm-12 col-xs-12">
-                      <div class="input-group mb-3">
-                        <span class="input-group-text">
-                          <i class="fa fa-user small-icon" aria-hidden="true"></i>
-                        </span>
-                        <div class="form-floating">
-                          <input class="form-control border-outline" type="text" placeholder="Website URL" formControlName="websiteUrl" 
-                          [ngClass]="{'is-invalid': businessProfileForm.get('websiteUrl')?.invalid && businessProfileForm.get('websiteUrl')?.touched}"
-                          />
-                          <label for="floatingInputGroup1">Website URL</label>
-                        </div>
-                      </div>
-                     
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="row m-1">
-               
-                <div class="d-grid gap-2 d-md-flex justify-content-md-end mb-2 me-2 ms-2">
-                  <button class="btn" type="submit" [disabled]="businessProfileForm.invalid">Submit</button>
-                  <button class="btn" type="button" routerLink="/fashionflair/dashboard">Cancel</button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-        <div class="bar m-3">
-         
+<div class="banner">
+  <div>
+    <h1>Business Profile</h1>
+    <p class="banner-subtitle">Manage your official store identity, contact channels, and registered warehouse address</p>
+  </div>
+  <span class="app-badge" [ngClass]="hasExistingProfile ? 'app-badge-success' : 'app-badge-warning'">
+    <i class="bi" [ngClass]="hasExistingProfile ? 'bi-patch-check-fill' : 'bi-info-circle-fill'"></i>
+    {{ hasExistingProfile ? 'Verified Profile' : 'Setup Pending' }}
+  </span>
+</div>
+
+<div class="bp-page">
+  <div class="app-card bp-card">
+    <div *ngIf="isLoading" class="bp-skeletons">
+      <div class="app-skeleton" style="height: 24px; width: 220px; margin-bottom: 1rem;"></div>
+      <div class="row g-3">
+        <div class="col-md-6" *ngFor="let i of [1,2,3,4,5,6]">
+          <div class="app-skeleton" style="height: 46px;"></div>
         </div>
       </div>
     </div>
-    
+
+    <form *ngIf="!isLoading" [formGroup]="businessProfileForm" (ngSubmit)="onSubmit()" novalidate>
+      <div class="row g-4">
+        <!-- Company & Contact Information -->
+        <div class="col-12 col-lg-6">
+          <div class="bp-section-head">
+            <span class="bp-section-icon"><i class="bi bi-building"></i></span>
+            <div>
+              <h5>Company &amp; Contact</h5>
+              <p>Business identity displayed across invoices and seller verification</p>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="companyName">Company Name <span class="text-danger">*</span></label>
+            <input
+              id="companyName"
+              type="text"
+              class="form-control"
+              placeholder="e.g. FashionFlair Studio Pvt Ltd"
+              formControlName="companyName"
+              [ngClass]="{'is-invalid': businessProfileForm.get('companyName')?.invalid && businessProfileForm.get('companyName')?.touched}"
+            />
+            <div class="invalid-feedback">Company name is required.</div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="companyOwnerName">Company Owner's Name <span class="text-danger">*</span></label>
+            <input
+              id="companyOwnerName"
+              type="text"
+              class="form-control"
+              placeholder="Full name of authorized owner"
+              formControlName="companyOwnerName"
+              [ngClass]="{'is-invalid': businessProfileForm.get('companyOwnerName')?.invalid && businessProfileForm.get('companyOwnerName')?.touched}"
+            />
+            <div class="invalid-feedback">Owner name is required.</div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="businessEmail">Business Email <span class="text-danger">*</span></label>
+            <input
+              id="businessEmail"
+              type="email"
+              class="form-control"
+              placeholder="contact@yourcompany.com"
+              formControlName="email"
+              [ngClass]="{'is-invalid': businessProfileForm.get('email')?.invalid && businessProfileForm.get('email')?.touched}"
+            />
+            <div class="invalid-feedback">Enter a valid business email address.</div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <label class="form-label" for="businessPhone">Phone Number <span class="text-danger">*</span></label>
+              <input
+                id="businessPhone"
+                type="tel"
+                maxlength="10"
+                class="form-control"
+                placeholder="10-digit mobile"
+                formControlName="phone"
+                [ngClass]="{'is-invalid': businessProfileForm.get('phone')?.invalid && businessProfileForm.get('phone')?.touched}"
+              />
+              <div class="invalid-feedback">Enter a valid 10-digit phone number.</div>
+            </div>
+
+            <div class="col-sm-6">
+              <label class="form-label" for="whatsappnumber">WhatsApp Number <span class="text-danger">*</span></label>
+              <input
+                id="whatsappnumber"
+                type="tel"
+                maxlength="10"
+                class="form-control"
+                placeholder="10-digit WhatsApp"
+                formControlName="whatsappnumber"
+                [ngClass]="{'is-invalid': businessProfileForm.get('whatsappnumber')?.invalid && businessProfileForm.get('whatsappnumber')?.touched}"
+              />
+              <div class="invalid-feedback">Enter a valid 10-digit WhatsApp number.</div>
+            </div>
+          </div>
+
+          <div class="mt-3">
+            <label class="form-label" for="websiteUrl">Website URL <span class="text-danger">*</span></label>
+            <input
+              id="websiteUrl"
+              type="url"
+              class="form-control"
+              placeholder="https://yourstore.com"
+              formControlName="websiteUrl"
+              [ngClass]="{'is-invalid': businessProfileForm.get('websiteUrl')?.invalid && businessProfileForm.get('websiteUrl')?.touched}"
+            />
+            <div class="invalid-feedback">Website URL is required.</div>
+          </div>
+        </div>
+
+        <!-- Address Details -->
+        <div class="col-12 col-lg-6">
+          <div class="bp-section-head">
+            <span class="bp-section-icon"><i class="bi bi-geo-alt"></i></span>
+            <div>
+              <h5>Registered Address</h5>
+              <p>Primary dispatch and billing location for customer orders</p>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="streetAddress">Street Address <span class="text-danger">*</span></label>
+            <textarea
+              id="streetAddress"
+              rows="3"
+              class="form-control"
+              placeholder="Building, street, floor, and landmark"
+              formControlName="streetAddress"
+              [ngClass]="{'is-invalid': businessProfileForm.get('streetAddress')?.invalid && businessProfileForm.get('streetAddress')?.touched}"
+            ></textarea>
+            <div class="invalid-feedback">Street address is required.</div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label" for="bpCity">City <span class="text-danger">*</span></label>
+              <input
+                id="bpCity"
+                type="text"
+                class="form-control"
+                placeholder="City"
+                formControlName="city"
+                [ngClass]="{'is-invalid': businessProfileForm.get('city')?.invalid && businessProfileForm.get('city')?.touched}"
+              />
+              <div class="invalid-feedback">City is required.</div>
+            </div>
+
+            <div class="col-sm-6">
+              <label class="form-label" for="bpState">State <span class="text-danger">*</span></label>
+              <input
+                id="bpState"
+                type="text"
+                class="form-control"
+                placeholder="State / Province"
+                formControlName="state"
+                [ngClass]="{'is-invalid': businessProfileForm.get('state')?.invalid && businessProfileForm.get('state')?.touched}"
+              />
+              <div class="invalid-feedback">State is required.</div>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <label class="form-label" for="bpCountry">Country <span class="text-danger">*</span></label>
+              <input
+                id="bpCountry"
+                type="text"
+                class="form-control"
+                placeholder="Country"
+                formControlName="country"
+                [ngClass]="{'is-invalid': businessProfileForm.get('country')?.invalid && businessProfileForm.get('country')?.touched}"
+              />
+              <div class="invalid-feedback">Country is required.</div>
+            </div>
+
+            <div class="col-sm-6">
+              <label class="form-label" for="bpZipcode">ZIP / Postal Code <span class="text-danger">*</span></label>
+              <input
+                id="bpZipcode"
+                type="text"
+                class="form-control"
+                placeholder="Postal Code"
+                formControlName="zipcode"
+                [ngClass]="{'is-invalid': businessProfileForm.get('zipcode')?.invalid && businessProfileForm.get('zipcode')?.touched}"
+              />
+              <div class="invalid-feedback">ZIP / Postal code is required.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bp-actions">
+        <button type="submit" class="btn-app-primary" [disabled]="isSubmitting">
+          <span *ngIf="isSubmitting" class="spinner-border spinner-border-sm"></span>
+          <i *ngIf="!isSubmitting" class="bi bi-check2-circle"></i>
+          {{ hasExistingProfile ? 'Update Business Profile' : 'Save Business Profile' }}
+        </button>
+      </div>
+    </form>
   </div>
-  
- 
+</div>

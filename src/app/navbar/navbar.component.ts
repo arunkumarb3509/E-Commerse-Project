@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
 import { CategoryService } from 'src/Services/category.service';
-import { forkJoin } from 'rxjs';
+import { ProductService } from 'src/Services/product.service';
 
 @Component({
   selector: 'app-navbar',
@@ -12,135 +13,107 @@ export class NavbarComponent implements OnInit {
   menCategories: any[] = [];
   womenCategories: any[] = [];
   kidsCategories: any[] = [];
-  
-  selectedCategoryData: any[] = [];
+
   selectedCategoryName: string = '';
   showDropdown: boolean = false;
-  
-  // Dropdown open/close states
+  searchTerm: string = '';
+
   menOpen: boolean = false;
   womenOpen: boolean = false;
   kidsOpen: boolean = false;
 
-  constructor(public categoryService: CategoryService) {}
+  constructor(
+    public categoryService: CategoryService,
+    private productService: ProductService,
+    private router: Router
+  ) {}
 
   ngOnInit(): void {
     this.loadCategories();
   }
 
   loadCategories(): void {
-    this.categoryService.getMainCategoryBySubCategory().subscribe(
-      (categories) => {
-        // this.main_category = categories;
-        this.main_category = this.formatCategories(categories);
-         this.splitCategories();
-        // alert("main_category 1"+JSON.stringify(this.main_category));
-        // this.loadSubCategories();
+    this.categoryService.getMainCategoryBySubCategory().subscribe({
+      next: (categories) => {
+        const list = Array.isArray(categories) ? categories : (categories?.data || []);
+        this.main_category = this.formatCategories(list);
+        this.splitCategories();
       },
-      (error) => {
+      error: (error) => {
         console.error('Error fetching main categories', error);
       }
-    );
+    });
   }
 
   formatCategories(data: any[]): any[] {
-  const grouped: any = {};
+    const grouped: any = {};
 
-  data.forEach(item => {
-    // Skip records without main category (safety)
-    if (!item.mainCategoryName) return;
+    data.forEach(item => {
+      if (!item.mainCategoryName) return;
 
-    if (!grouped[item.mainCategoryName]) {
-      grouped[item.mainCategoryName] = {
-        categoryName: item.mainCategoryName,
-        mainCategoryId: item.mainCategoryId,
-        subCategories: []
-      };
-    }
+      if (!grouped[item.mainCategoryName]) {
+        grouped[item.mainCategoryName] = {
+          categoryName: item.mainCategoryName,
+          mainCategoryId: item.mainCategoryId,
+          subCategories: []
+        };
+      }
 
-    grouped[item.mainCategoryName].subCategories.push({
-      subCategoryId: item.subCategoryId,
-      subCategoryName: item.subCategoryName
+      grouped[item.mainCategoryName].subCategories.push({
+        subCategoryId: item.subCategoryId,
+        subCategoryName: item.subCategoryName
+      });
     });
-  });
 
-  return Object.values(grouped);
-}
+    return Object.values(grouped);
+  }
 
-/* Split MEN / WOMEN / KIDS */
-splitCategories(): void {
-  const men = ["Men's Clothing", "Men's Footwear", "Men's Activewear"];
-  const women = ["Women's Clothing", "Women's Footwear", "Women's Activewear"];
-  const kids = [
-    "Boys' Footwear",
-    "Girls' Footwear",
-    "Newborn Clothing",
-    "Infant Clothing",
-    "Toddler Clothing",
-    "Children's Footwear"
-  ];
+  splitCategories(): void {
+    const men = ["Men's Clothing", "Men's Footwear", "Men's Activewear","Specialty Clothing","Seasonal Clothing"];
+    const women = ["Women's Clothing", "Women's Footwear", "Women's Activewear","Sustainable & Ethical Fashion","Luxury & Designer Clothing"];
+    const kids = [
+      "Boys' Footwear",
+      "Girls' Footwear",
+      "Newborn Clothing",
+      "Infant Clothing",
+      "Toddler Clothing",
+      "Children's Footwear"
+    ];
 
-  this.menCategories = this.main_category.filter(cat =>
-    men.includes(cat.categoryName)
-  );
+    this.menCategories = this.main_category.filter(cat => men.includes(cat.categoryName) || cat.categoryName.toLowerCase().includes('men'));
+    this.womenCategories = this.main_category.filter(cat => women.includes(cat.categoryName) || cat.categoryName.toLowerCase().includes('women'));
+    this.kidsCategories = this.main_category.filter(cat => kids.includes(cat.categoryName) || cat.categoryName.toLowerCase().includes('kid'));
+  }
 
-  this.womenCategories = this.main_category.filter(cat =>
-    women.includes(cat.categoryName)
-  );
+  showCategory(type: 'men' | 'women' | 'kids'): void {
+    if (type === 'men') this.selectedCategoryName = 'MEN';
+    if (type === 'women') this.selectedCategoryName = 'WOMEN';
+    if (type === 'kids') this.selectedCategoryName = 'KIDS';
+  }
 
-  this.kidsCategories = this.main_category.filter(cat =>
-    kids.includes(cat.categoryName)
-  );
-}
+  onSearchInput(): void {
+    this.productService.searchQuery.next(this.searchTerm);
+  }
 
-/* Dropdown control */
-showCategory(type: 'men' | 'women' | 'kids'): void {
-  if (type === 'men') this.selectedCategoryName = 'MEN';
-  if (type === 'women') this.selectedCategoryName = 'WOMEN';
-  if (type === 'kids') this.selectedCategoryName = 'KIDS';
-}
+  onSearchSubmit(): void {
+    this.productService.searchQuery.next(this.searchTerm);
+    if (this.router.url !== '/') {
+      this.router.navigate(['/']);
+    }
+  }
 
+  clearSearch(): void {
+    this.searchTerm = '';
+    this.productService.searchQuery.next('');
+  }
 
-  // loadSubCategories(): void {
-  //   const requests = this.main_category.map(category =>
-  //     this.categoryService.getMainCategoryByIdForProduct(category.categoryId)
-  //   );
-
-  //   // alert("main_category 2"+requests+JSON.stringify(this.main_category));
-  //   forkJoin(requests).subscribe(
-  //     (responses) => {
-  //       responses.forEach((res, i) => {
-  //         this.main_category[i].subCategories = res.subCategories || [];
-  //       });
-
-  //       const men = ["Men's Clothing", "Men's Footwear", "Men's Activewear"];
-  //       const women = ["Women's Clothing", "Women's Footwear", "Women's Activewear"];
-  //       const kids = ["Boys' Footwear", "Girls' Footwear", "Newborn Clothing", "Infant Clothing", "Toddler Clothing", "Children's Footwear"];
-
-  //       this.menCategories = this.main_category.filter(cat => men.includes(cat.categoryName));
-  //       this.womenCategories = this.main_category.filter(cat => women.includes(cat.categoryName));
-  //       this.kidsCategories = this.main_category.filter(cat => kids.includes(cat.categoryName));
-  //     },
-  //     (error) => console.error('Error loading subcategories', error)
-  //   );
-  // }
-
- 
-  // showCategory(type: string): void {
-  //   if (type === 'men') {
-  //     this.selectedCategoryData = this.menCategories;
-  //     this.selectedCategoryName = 'MEN';
-  //   } else if (type === 'women') {
-  //     this.selectedCategoryData = this.womenCategories;
-  //     this.selectedCategoryName = 'WOMEN';
-  //   } else if (type === 'kids') {
-  //     this.selectedCategoryData = this.kidsCategories;
-  //     this.selectedCategoryName = 'KIDS';
-  //   }
-  
-  //   this.showDropdown = true; // ✅ Automatically show dropdown
-  // }
-  
+  selectSubCategoryFilter(subCategoryName: string): void {
+    this.searchTerm = subCategoryName;
+    this.productService.searchQuery.next(subCategoryName);
+    if (this.router.url !== '/') {
+      this.router.navigate(['/']);
+    }
+  }
 
   toggleDropdown(event: Event): void {
     event.preventDefault();

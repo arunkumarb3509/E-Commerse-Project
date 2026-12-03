@@ -38,7 +38,10 @@ export class SellerSignupComponent implements OnInit {
   timeLeft: number = 300; // 5 minutes = 300 seconds
   formattedTime: string = '05:00';
   isTimerRunning: boolean = false;
-   passwordCriteria = {
+  showPassword: boolean = false;
+  showConfirmPassword: boolean = false;
+  isSubmitting: boolean = false;
+  passwordCriteria = {
   minLength: false,
   uppercase: false,
   lowercase: false,
@@ -224,46 +227,43 @@ padTime(time: number): string {
 }
 
   verifyOTP(): void {
-    this.spinner.show();
     const enteredOTP = this.otpForm.value.otp.join('');
 
-    if (enteredOTP.length < 6 || !/^\d{6}$/.test(enteredOTP) ) {
-      this.toastr.error('Please enter a OTP.');
+    if (enteredOTP.length < 6 || !/^\d{6}$/.test(enteredOTP)) {
+      this.toastr.error('Please enter a valid 6-digit OTP.');
       return;
     }
 
-    this.customerService.signUpVerifyOTP(this.email, enteredOTP).subscribe(
-      response => {
+    this.spinner.show();
+
+    this.customerService.signUpVerifyOTP(this.email, enteredOTP).subscribe({
+      next: (response) => {
         this.spinner.hide();
         if (response.message === 'OTP verified successfully') {
           this.isOTPVerified = true;
-          // this.errorMessage = '';
           this.toastr.success('OTP verified');
           this.otpExpiredMessage = false;
           this.passwordForm.controls['newPassword'].enable();
           this.passwordForm.controls['confirmPassword'].enable();
           this.afterOtpVerified = true;
-          //console.log('Token:', response.token);
-          //localStorage.setItem('jwt', response.token);
         } else if (response.message === 'OTP expired') {
           this.isOTPVerified = false;
           this.toastr.error('OTP expired');
-          // this.errorMessage = '';
           this.otpExpiredMessage = true;
         } else {
           this.isOTPVerified = false;
-          // this.errorMessage = 'Incorrect OTP. Please try again.';
-           this.toastr.error('Incorrect OTP. Please try again.');
+          this.toastr.error(response?.message || 'Incorrect OTP. Please try again.');
           this.otpExpiredMessage = false;
         }
       },
-      error => {
+      error: (error) => {
         this.spinner.hide();
         this.isOTPVerified = false;
-        this.errorMessage = error.error.message || 'Error verifying OTP. Please try again.';
+        this.errorMessage = error?.error?.message || 'Error verifying OTP. Please try again.';
         this.otpExpiredMessage = false;
+        this.toastr.error(this.errorMessage);
       }
-    );
+    });
   }
 
   resendOTP(): void {

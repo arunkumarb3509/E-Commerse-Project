@@ -1,24 +1,24 @@
-@import "src/styles.scss";
+@import '../../../../styles/color.scss';
 
-// ::-webkit-scrollbar {
-//   width: 2px;
-//}
-.nav-bar {
-  display: contents;
-}
-
-.body {
-  overflow-y: scroll;
-  height: 703px;
-  flex-grow: 1;
-  padding: 0;
-  // margin-left: -2px;
- 
-}
-
-.body-content {
+.dashboard-shell {
+  display: flex;
+  align-items: stretch;
   width: 100%;
-  height: 100%;
+  min-height: calc(100vh - 116px);
+  background: $bg-page;
 }
 
+.dashboard-sidebar {
+  flex-shrink: 0;
+}
 
+.dashboard-main {
+  flex: 1;
+  min-width: 0;
+  padding: 1.5rem;
+  overflow-x: hidden;
+
+  @media (max-width: 768px) {
+    padding: 1rem;
+  }
+}

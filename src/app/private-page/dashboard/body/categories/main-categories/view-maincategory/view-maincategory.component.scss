@@ -1,74 +1,90 @@
-@import "src/styles.scss";
+@import '../../../../../../../styles/color.scss';
 
-.container {
-  display: flex;
+.back-pill {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: $text-inverse;
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-}
+  text-decoration: none;
 
-.main-category-card {
-  border-radius: 15px;
-  padding: 10px;
-  background-color: $white;
-  margin-top: 3%;
-}
-
-.border-outline {
-  border-color: $input-border-outline-color;
-  border-radius: 5px;
-}
-.bar {
-    border-bottom: 1px solid;
+  &:hover {
+    background: rgba(255, 255, 255, 0.24);
+    color: $text-inverse;
   }
-
-input,
-textarea {
-  font-size: 14px;
-  border-bottom: 1px solid $input-border-outline-color;
 }
 
-.form-control.is-invalid {
-  border: 1px solid $red-color;
+.cat-page {
+  padding-bottom: 1.5rem;
 }
 
-/* Styling for Submit and Cancel buttons */
-.btn {
-  color:$top-banner-icon;
-   background-color:$top-banner-bg;
-  width: 100%;
-  font-weight: bold;
+.cat-form-card {
+  padding: 1.5rem;
+  max-width: 980px;
 }
 
-.row.m-1.pt-3 {
+.cat-card-header {
   display: flex;
-  justify-content: space-between;
-}
+  align-items: center;
+  gap: 0.85rem;
+  padding-bottom: 1rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid $border-color;
 
-@media (max-width: 768px) {
-  .btn {
-    width: 100%; 
+  h5 {
+    margin: 0 0 0.15rem;
+    font-size: 1.02rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.82rem;
+    color: $text-muted;
   }
 }
 
-@media (min-width: 768px) {
-  .btn {
-    width: auto;
+.cat-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: $accent-light;
+  color: $accent-dark;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+.form-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: $text-secondary;
+  margin-bottom: 0.4rem;
+}
+
+.form-control {
+  border-radius: $radius-md;
+  border: 1.5px solid $border-color;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.92rem;
+
+  &:focus {
+    border-color: $accent;
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
   }
 }
 
-@media (max-width: 425px) {
-  .main-category-card {
-    margin-left: 20px;
-    width: 100%;
-  }
-}
-
-
-@media (min-width: 320px) and (max-width: 475px) {
-  .d-grid {
-    display: block;
-  }
-
-  .btn {
-    width: 100%;
-  }
+.cat-form-actions {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid $border-color;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }

@@ -1,160 +1,155 @@
 <div class="container py-4" *ngIf="cartItems.length > 0; else emptyCart">
-    <div class="row g-3">
-        <!-- Left Column -->
-        <div class="col-lg-8">
-            <div class="card">
-                <div class="card-body">
-                    <!-- Delivery Info -->
-                    <div class="d-flex justify-content-between align-items-center border-bottom pb-3">
-                        <div>
-                            <p class="mb-0">Deliver to: <strong>Attayampatti - 637501</strong></p>
-                        </div>
-                        <button class="btn btn-outline-primary btn-sm">Change</button>
-                    </div>
-                    <!-- Product Details -->
-                    <div class="d-flex py-3" *ngFor="let item of cartItems; let i = index">
-                        <img
-  [src]="item.product?.displayImage || mainImage"
-  alt="Product Image"
-  class="img-thumbnail me-3"
-  style="width: 100px; height: 100px; object-fit: cover;">
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+      <h3 class="fw-bold mb-1">Shopping Bag</h3>
+      <p class="text-muted small mb-0">{{ cartCount }} item(s) ready for checkout</p>
+    </div>
+    <a routerLink="/" class="btn-app-outline btn-sm">
+      <i class="bi bi-arrow-left"></i> Continue Shopping
+    </a>
+  </div>
 
-                        <div class="flex-grow-1">
-                            <h6 class="mb-1">{{ item.product?.productName }}</h6>
-                            <!-- <p class="mb-1 text-muted">Seller: ReniSales <span class="badge bg-success">Assured</span>
-                            </p> -->
-                            <p class="mb-1" *ngIf="item.product.productOffers?.length > 0; else noOffer"><s>₹{{
-                                    item.product.price }}</s>
-                                <strong class="ms-1">₹{{ item.product?.productOffers[0]?.discountPrice }} </strong>
+  <div class="row g-4">
+    <!-- Left Column: Cart Items -->
+    <div class="col-lg-8">
+      <div class="app-card p-3 p-md-4">
+        <div class="ff-cart-row" *ngFor="let item of cartItems; let i = index">
+          <img
+            [src]="item.product?.displayImage || mainImage"
+            [alt]="item.product?.productName"
+            class="ff-cart-thumb"
+          />
 
-                                <span class="text-success ms-1">({{ item.product.productOffers[0]?.discountPercentage }}%
-                                    off)
-                                </span>
-                            </p>
-
-                            <ng-template #noOffer>
-                                ₹{{ item.product.price|| 'N/A' }}
-                            </ng-template>
-                            <!-- <p class="size">Sizes: <span>{{item.product.productSizes[0]?.sizeId}}</span></p> -->
-                           <p class="size">
-                                Sizes: <span>{{ item.product?.productSizes?.[0]?.sizeId || 'N/A' }}</span>
-                            </p>
-                            <!-- Quantity, Save, Remove -->
-                            <div class="d-flex align-items-center mt-3">
-                                <div class="input-group input-group-sm me-3" style="width: 100px;">
-                                    <button class="btn btn-outline-secondary" (click)="decreaseQuantity(i)">-</button>
-                                    <input type="text" class="form-control text-center" [value]="item.quantity"
-                                        readonly>
-                                    <button class="btn btn-outline-secondary" (click)="increaseQuantity(i)">+</button>
-                                </div>
-
-                                <!-- <button class="btn btn-link text-decoration-none me-3" (click)="saveForLater()">Save for Later</button> -->
-                                <button class="btn btn-link text-decoration-none me-3"
-                                    (click)="saveForLater(item.productId)">Save for Later</button>
-
-                                <button class="btn btn-link text-danger text-decoration-none"
-                                    (click)="removeItem(item.productId)">Remove</button>
-                            </div>
-
-                        </div>
-                    </div>
-                </div>
+          <div class="flex-grow-1 min-w-0">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <span class="text-uppercase text-muted small fw-semibold">{{ item.product?.brand }}</span>
+                <h6 class="fw-bold mb-1">{{ item.product?.productName }}</h6>
+              </div>
+              <button
+                type="button"
+                class="btn btn-sm btn-link text-danger p-0"
+                (click)="removeItem(item.productId)"
+                aria-label="Remove item"
+              >
+                <i class="bi bi-trash3"></i> Remove
+              </button>
             </div>
-        </div>
 
-        <!-- Right Column -->
-        <div class="col-lg-4">
-            <div class="card">
-                <div class="card-body">
-                    <h6 class="border-bottom pb-2 total-amount">Price Details</h6>
-                    <div class="price-details">
-                        <div class="d-flex justify-content-between">
-                            <p>Price ({{ cartCount }} item)</p>
-                            <p>₹{{ totalPrice }}</p>
-                        </div>
-
-                        <div class="d-flex justify-content-between">
-                            <p>Discount</p>
-                            <p class="text-success">− ₹{{ totalDiscount }}</p>
-                        </div>
-
-                        <div class="d-flex justify-content-between">
-                            <p>Platform Fee</p>
-                            <p>₹{{ platformFee }}</p>
-                        </div>
-
-                        <div class="d-flex justify-content-between border-bottom pb-2">
-                            <p>Delivery Charges</p>
-                            <p><strong>{{ deliveryCharge === 0 ? 'Free' : '₹' + deliveryCharge }}</strong></p>
-                        </div>
-
-                        <div class="d-flex justify-content-between mt-3 total-amount">
-                            <p>Total Amount</p>
-                            <p>₹{{ finalAmount }}</p>
-                        </div>
-
-                        <p class="text-success save-amount">
-                            You will save ₹{{ savedAmount }} on this order
-                        </p>
-
-                    </div>
-                    <button class="btn btn-warning place-order-btn mt-3" (click)="placeOrder()">PLACE ORDER</button>
-                </div>
+            <div class="small text-muted mb-2">
+              Size: <strong>{{ item.product?.productSizes?.[0]?.sizeId || 'Standard' }}</strong>
             </div>
+
+            <div class="d-flex align-items-baseline gap-2 mb-3">
+              <ng-container *ngIf="item.product.productOffers?.length > 0; else noOffer">
+                <strong class="fs-6">₹{{ item.product?.productOffers[0]?.discountPrice }}</strong>
+                <del class="text-muted small">₹{{ item.product.price }}</del>
+                <span class="app-badge badge-success">{{ item.product.productOffers[0]?.discountPercentage }}% OFF</span>
+              </ng-container>
+              <ng-template #noOffer>
+                <strong class="fs-6">₹{{ item.product.price || 'N/A' }}</strong>
+              </ng-template>
+            </div>
+
+            <div class="d-flex align-items-center flex-wrap gap-3">
+              <div class="ff-qty-box">
+                <button type="button" (click)="decreaseQuantity(i)" aria-label="Decrease quantity">−</button>
+                <input type="text" [value]="item.quantity" readonly aria-label="Quantity" />
+                <button type="button" (click)="increaseQuantity(i)" aria-label="Increase quantity">+</button>
+              </div>
+
+              <button
+                type="button"
+                class="btn btn-link btn-sm p-0 fw-semibold"
+                (click)="saveForLater(item.productId)"
+              >
+                <i class="bi bi-bookmark me-1"></i> Save for Later
+              </button>
+            </div>
+          </div>
         </div>
+      </div>
+
+      <!-- Saved Items -->
+      <div *ngIf="savedItems.length > 0" class="app-card p-3 p-md-4 mt-4">
+        <h5 class="fw-bold mb-3">Saved for Later ({{ savedItems.length }})</h5>
+        <div class="ff-cart-row" *ngFor="let item of savedItems">
+          <img [src]="item.product?.displayImage || mainImage" alt="Saved Item" class="ff-cart-thumb" />
+          <div class="flex-grow-1">
+            <h6 class="fw-bold mb-1">{{ item.product?.productName }}</h6>
+            <div class="mb-2">
+              <ng-container *ngIf="item.product?.productOffers?.length > 0; else savedNoOffer">
+                <strong>₹{{ item.product?.productOffers[0].discountPrice }}</strong>
+                <del class="text-muted small ms-2">₹{{ item.product.price }}</del>
+              </ng-container>
+              <ng-template #savedNoOffer>
+                <strong>₹{{ item.product?.price }}</strong>
+              </ng-template>
+            </div>
+            <div class="d-flex gap-3">
+              <button type="button" class="btn-app-outline btn-sm py-1 px-3" (click)="moveToCart(item.product?.productId)">
+                Move to Cart
+              </button>
+              <button type="button" class="btn btn-link btn-sm text-danger p-0" (click)="removeSavedItem(item.product?.productId)">
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <!-- <div *ngIf="savedSuccess"> -->
-        <div *ngIf="savedItems.length > 0">
-            <div class="saved-container mt-1">
-                <div class="saved-header">Saved Items ({{ savedItems.length }})</div>
-                <div *ngFor="let item of savedItems" class="saved-item">
-                    <img [src]="item.product?.displayImage" alt="Saved Item">
-                    <div class="item-details">
-                        <div class="item-title">{{ item.product?.productName }}</div>
-                        <p class="mb-1" *ngIf="item.product.productOffers?.length > 0; else noOffer"><s>₹{{
-                                item.product.price }}</s>
-                            <strong class="ms-1">₹{{ item.product?.productOffers[0].discountPrice }} </strong>
+    <!-- Right Column: Price Summary -->
+    <div class="col-lg-4">
+      <div class="app-card p-4 ff-summary-sticky">
+        <h5 class="fw-bold border-bottom pb-3 mb-3">Order Summary</h5>
 
-                            <span class="text-success ms-1">({{ item.product?.productOffers[0].discountPercentage }}%
-                                off)
-                            </span>
-                        </p>
-
-                        <ng-template #noOffer>
-                            ₹{{ item.product?.price }}
-                        </ng-template>
-
-                        <p class="size">Sizes: <span>{{item.product?.productSizes[0].sizeId}}</span></p>
-                        <div class="d-flex align-items-center mt-3">
-                            <!-- <button class="btn btn-link text-decoration-none me-3"
-                                (click)="moveToCart(item.product.productId)">Move to Cart</button> -->
-                            <button
-                                class="btn btn-link text-decoration-none me-3"
-                                (click)="moveToCart(item.product?.productId)">
-                                 Move to Cart
-                            </button>
-                            <button class="btn btn-link text-danger text-decoration-none"
-                                (click)="removeSavedItem(item.product.productId)">Remove</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div class="d-flex justify-content-between mb-2 small">
+          <span class="text-muted">Price ({{ cartCount }} item{{ cartCount > 1 ? 's' : '' }})</span>
+          <span>₹{{ totalPrice }}</span>
         </div>
+
+        <div class="d-flex justify-content-between mb-2 small">
+          <span class="text-muted">Discount</span>
+          <span class="text-success fw-semibold">− ₹{{ totalDiscount }}</span>
+        </div>
+
+        <div class="d-flex justify-content-between mb-2 small">
+          <span class="text-muted">Platform Fee</span>
+          <span>₹{{ platformFee }}</span>
+        </div>
+
+        <div class="d-flex justify-content-between border-bottom pb-3 mb-3 small">
+          <span class="text-muted">Delivery Charges</span>
+          <span class="text-success fw-semibold">{{ deliveryCharge === 0 ? 'Free' : '₹' + deliveryCharge }}</span>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <strong class="fs-6">Total Amount</strong>
+          <strong class="fs-5">₹{{ finalAmount }}</strong>
+        </div>
+
+        <div class="alert alert-success py-2 px-3 small mb-3" *ngIf="savedAmount > 0">
+          <i class="bi bi-stars me-1"></i> You will save <strong>₹{{ savedAmount }}</strong> on this order
+        </div>
+
+        <button type="button" class="btn-app-accent w-100 py-2.5" (click)="placeOrder()">
+          Proceed to Checkout <i class="bi bi-arrow-right"></i>
+        </button>
+      </div>
     </div>
-
-
-
-<!-- </div> -->
+  </div>
+</div>
 
 <ng-template #emptyCart>
-    <div class="container empty-cart-container">
-        <div class="emptyCard">
-            <img src="https://img.freepik.com/premium-vector/add-cart-icon-template-graphic-web-design-vector-illustration_1286261-80.jpg"
-                alt="Empty Cart" class="cart-image img-fluid">
-            <h4 class="mt-3 text-dark fw-bold">Your cart is empty!</h4>
-            <p class="text-muted">Looks like you haven't added anything to your cart yet.</p>
-            <a href="#" class="btn btn-primary btn-shop">🛒 Shop Now</a>
-        </div>
+  <div class="container py-5">
+    <div class="app-empty-state mx-auto" style="max-width: 520px;">
+      <i class="bi bi-bag"></i>
+      <h5>Your cart is empty</h5>
+      <p class="small mb-4">Looks like you haven't added anything to your bag yet.</p>
+      <a routerLink="/" class="btn-app-primary">
+        <i class="bi bi-shop"></i> Start Shopping
+      </a>
     </div>
+  </div>
 </ng-template>

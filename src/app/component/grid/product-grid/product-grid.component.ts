@@ -34,22 +34,53 @@ export class ProductGridComponent implements OnInit {
   }
 
   loadAllProductDetails(): void {
-    this.productService.getAllProductDetails().subscribe(
-      (response) => {
-        if (response.noProductData) {
+    this.productService.getSellerProducts().subscribe({
+      next: (response) => {
+        if (response?.noProductData) {
           this.noProductData = true;
           this.allProductDetails = [];
         } else {
           this.noProductData = false;
-          this.allProductDetails = response;
+          this.allProductDetails = Array.isArray(response) ? response : (response?.data || []);
         }
         this.currentPage = 1;
         this.applyFilter();
       },
-      (error) => {
-        console.error('Error fetching products', error);
+      error: (error) => {
+        console.error('Error fetching seller products', error);
+        this.allProductDetails = [];
+        this.applyFilter();
       }
-    );
+    });
+  }
+
+  openDeleteDialog(productId: number): void {
+    this.categoryToDelete = productId;
+    this.showConfirmDialog = true;
+  }
+
+  confirmDelete(): void {
+    if (this.categoryToDelete !== null) {
+      const idToDelete = this.categoryToDelete;
+      this.productService.deleteProduct(idToDelete).subscribe({
+        next: () => {
+          this.allProductDetails = this.allProductDetails.filter((p) => p.productId !== idToDelete);
+          this.applyFilter();
+          this.toastr.success('Product deleted successfully');
+        },
+        error: (error) => {
+          console.error('Error deleting product:', error);
+          this.toastr.error(error?.error?.message || 'Failed to delete product');
+        }
+      });
+    }
+    this.showConfirmDialog = false;
+    this.categoryToDelete = null;
+  }
+
+  cancelDelete(): void {
+    this.showConfirmDialog = false;
+    this.categoryToDelete = null;
   }
 
   applyFilter(): void {

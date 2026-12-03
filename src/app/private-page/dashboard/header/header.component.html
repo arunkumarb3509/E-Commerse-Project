@@ -1,80 +1,64 @@
-<!-- private -top-banner -->
-<header class="sticky-top header-section">
-  <div class="container-fluid text-center">
-    <div *ngIf="loggedInUserType == 'seller'; else customerLogin">
-      
-      <div
-        class="row align-items-center"
-        *ngFor="let userDetails of loggedInUserDetails"
-      >
-        <div class="col-md-6 d-flex align-items-center gap-5">
-          <button (click)="toggleSidebar()" class="togglebutton">
-            <i class="fa fa-bars" aria-hidden="true"></i>
-          </button>
+<header class="ff-private-header sticky-top">
+  <div class="container-fluid px-3 px-md-4">
+    <div class="d-flex align-items-center justify-content-between gap-3">
+      <!-- Left controls -->
+      <div class="d-flex align-items-center gap-3">
+        <button
+          *ngIf="loggedInUserType === 'seller'"
+          type="button"
+          (click)="toggleSidebar()"
+          class="ff-icon-btn"
+          aria-label="Toggle sidebar"
+        >
+          <i class="bi bi-list fs-5"></i>
+        </button>
 
-          <i
-            class="fa fullscreen-toggle-icon"
-            [ngClass]="isFullscreen ? 'fa-compress' : 'fa-expand'"
-            (click)="toggleFullscreen()"
-          >
-          </i>
+        <a routerLink="/" class="d-inline-flex align-items-center">
+          <img src="assets/brand/logo-dark.svg" alt="FashionFlair" height="30" />
+        </a>
 
-          <h1 class="welcome-text mb-0">Welcome {{ userDetails.firstName }}</h1>
-        </div>
+        <span *ngIf="loggedInUserDetails.length > 0" class="d-none d-md-inline text-muted small">
+          | &nbsp; Hi, <strong class="text-dark">{{ loggedInUserDetails[0].firstName }}</strong>
+          <span class="app-badge badge-success ms-2 text-uppercase">{{ loggedInUserType }}</span>
+        </span>
+      </div>
 
-        <div class="col-md-6 text-end">
-          <button class="logout-button" (click)="clearUser()">
-            <i class="fa fa-sign-out"></i>
-          </button>
-          <div class="header-actions">
-            <div class="search-box me-3">
-              <i class="bi bi-search"></i>
-              <input
-                type="text"
-                class="form-control"
-                placeholder="Search products, orders..."
-              />
-            </div>
-            <button class="btn btn-link notification-btn me-3">
-              <i class="bi bi-bell"></i>
-              <span class="notification-badge"></span>
-            </button>
-            <div class="user-profile">
-              <div class="user-avatar">
-                <i class="bi bi-person-circle"></i>
-              </div>
-              <span class="user-name">{{ userDetails.firstName }}</span>
-            </div>
-          </div>
-        </div>
+      <!-- Right actions -->
+      <div class="d-flex align-items-center gap-2">
+        <a
+          *ngIf="loggedInUserType === 'customer'"
+          routerLink="/"
+          class="btn-app-outline btn-sm py-1.5 px-3"
+        >
+          <i class="bi bi-shop"></i> Storefront
+        </a>
+        <a
+          *ngIf="loggedInUserType === 'customer'"
+          routerLink="/fashionflair/dashboard/my-orders"
+          class="btn-app-secondary btn-sm py-1.5 px-3"
+        >
+          <i class="bi bi-box-seam"></i> My Orders
+        </a>
+        <a
+          routerLink="/fashionflair/dashboard/my-profile"
+          class="ff-icon-btn"
+          title="My Profile"
+        >
+          <i class="bi bi-person-circle fs-5"></i>
+        </a>
+        <button
+          type="button"
+          class="ff-icon-btn d-none d-sm-inline-flex"
+          (click)="toggleFullscreen()"
+          title="Toggle Fullscreen"
+        >
+          <i class="bi" [ngClass]="isFullscreen ? 'bi-fullscreen-exit' : 'bi-fullscreen'"></i>
+        </button>
+        <button type="button" class="btn-app-outline btn-sm py-1.5 px-3 text-danger border-danger-subtle" (click)="clearUser()">
+          <i class="bi bi-box-arrow-right"></i>
+          <span class="d-none d-sm-inline">Sign Out</span>
+        </button>
       </div>
     </div>
-    <!-- customer header -->
-    <ng-template #customerLogin>
-      <div class="row" *ngFor="let userDetails of loggedInUserDetails">
-        <div class="col-lg-1">
-          <i
-            class="fa fullscreen-toggle-icon"
-            [ngClass]="isFullscreen ? 'fa-compress' : 'fa-expand'"
-            (click)="toggleFullscreen()"
-          >
-          </i>
-          
-        </div>
-        <div class="col-lg-10">
-          <h1 class="welcome-text mb-0">Welcome {{ userDetails.firstName }}
-
-            <!-- My Orders Text Link -->
-        <span class="orders-link" (click)="goToMyOrders()">My Orders</span>
-          </h1>
-        </div>
-
-        <div class="col-lg-1">
-          <button class="logout-button" (click)="clearUser()">
-            <i class="fa fa-sign-out"></i>
-          </button>
-        </div>
-      </div>
-    </ng-template>
   </div>
 </header>

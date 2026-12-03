@@ -1,20 +1,25 @@
 <ngx-spinner
-          bdColor="rgba(0,0,0,0.6)"
-          size="default"
-          color="#920e0e"
-          type="square-jelly-box"
-          [fullScreen]="true"
-        >
-          <p style="color: white"></p>
-        </ngx-spinner>
-<div *ngIf="userLogout">
-    <app-top-header></app-top-header>
-    <app-navbar></app-navbar>
+  bdColor="rgba(15, 23, 42, 0.7)"
+  size="default"
+  color="#10b981"
+  type="square-jelly-box"
+  [fullScreen]="true"
+>
+  <p style="color: #f8fafc; font-weight: 500; margin-top: 8px;">Loading...</p>
+</ngx-spinner>
+
+<ng-container *ngIf="showStorefrontChrome; else cleanOutlet">
+  <app-top-header></app-top-header>
+  <app-navbar></app-navbar>
+  <main class="storefront-main">
     <router-outlet></router-outlet>
-    <app-footer></app-footer>
-    <app-copy-right></app-copy-right>
-  </div>
-  <div *ngIf="userLogin">
-      <!-- <app-private-page></app-private-page> -->
-    <router-outlet></router-outlet>
-  </div>
+  </main>
+  <app-footer></app-footer>
+  <app-copy-right></app-copy-right>
+</ng-container>
+
+<ng-template #cleanOutlet>
+  <router-outlet></router-outlet>
+</ng-template>
+
+<app-ai-chat-widget></app-ai-chat-widget>

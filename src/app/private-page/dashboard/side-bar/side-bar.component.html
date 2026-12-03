@@ -1,291 +1,91 @@
-
-<!-- <nav class="sidebar bg-success text-white d-flex flex-column p-3">
-  <h4 class="text-white mb-4">Fashion Flair</h4>
-
-  <ul class="nav flex-column flex-grow-1 mb-0">
-
-    <li class="nav-item">
-      <a class="nav-link text-white" routerLink="/dashboard">
-        <i class="fa fa-tachometer me-2"></i> Dashboard
-      </a>
-    </li>
-
-    <li class="nav-item">
-      <a class="nav-link text-white d-flex justify-content-between align-items-center"
-         (click)="toggleDropdown('profile')">
-        <span><i class="fa fa-user me-2"></i> Profile</span>
-        <i [class]="activeDropdown === 'profile' ? 'fa fa-chevron-up' : 'fa fa-chevron-down'"></i>
-      </a>
-      <div *ngIf="activeDropdown === 'profile'" class="ms-4">
-        <a class="nav-link text-white" routerLink="/fashionflair/dashboard/my-profile">My Profile</a>
-        <a class="nav-link text-white" routerLink="/fashionflair/dashboard/business-profile">Business Profile</a>
-      </div>
-    </li>
-
-    
-    <li class="nav-item">
-      <a class="nav-link text-white d-flex justify-content-between align-items-center"
-         (click)="toggleDropdown('categories')">
-        <span><i class="fa fa-tags me-2"></i> Categories</span>
-        <i [class]="activeDropdown === 'categories' ? 'fa fa-chevron-up' : 'fa fa-chevron-down'"></i>
-      </a>
-      <div *ngIf="activeDropdown === 'categories'" class="ms-4">
-        <a class="nav-link text-white" routerLink="/fashionflair/dashboard/main-categories">Main Category</a>
-        <a class="nav-link text-white" routerLink="/fashionflair/dashboard/sub-categories">Sub Category</a>
-      </div>
-    </li>
-
-    <li class="nav-item">
-      <a class="nav-link text-white d-flex justify-content-between align-items-center"
-         (click)="toggleDropdown('products')">
-        <span><i class="fa fa-cube me-2"></i> Products</span>
-        <i [class]="activeDropdown === 'products' ? 'fa fa-chevron-up' : 'fa fa-chevron-down'"></i>
-      </a>
-      <div *ngIf="activeDropdown === 'products'" class="ms-4">
-        <a class="nav-link text-white" routerLink="/fashionflair/dashboard/products/create-products">Create Product</a>
-        <a class="nav-link text-white" routerLink="/fashionflair/dashboard/products/view-products">View Product</a>
-      </div>
-    </li>
-
-    
-    <li class="nav-item">
-      <a class="nav-link text-white" routerLink="/analytics">
-        <i class="fa fa-bar-chart me-2"></i> Analytics
-      </a>
-    </li>
-
-    <li class="nav-item">
-      <a class="nav-link text-white" routerLink="/settings">
-        <i class="fa fa-cog me-2"></i> Settings
-      </a>
-    </li>
-
-      <li class="nav-item">
-    <a class="nav-link text-white" routerLink="/logout">
-      <i class="fa fa-sign-out me-2"></i> Logout
-    </a>
-  </li>
-  </ul>
-
-
-</nav> -->
-
-
-
-
-<div class="wrapper">
-  <!-- Sidebar -->
-
-  <input type="checkbox" id="sidebar-toggle" hidden>
-  <div *ngIf="userType === 'seller'">
+<div class="wrapper" *ngIf="userType === 'seller'">
   <nav id="sidebar" [ngClass]="{ active: isSidebarActive }">
-  <ul class="list-unstyled components">
+    <div class="ff-sidebar-brand">
+      <img src="assets/brand/logo-light.svg" alt="FashionFlair" height="28" />
+    </div>
 
-    <!-- Dashboard -->
-    <li>
-      <a class="text-center dashboard-text"
-         (click)="onSidebarItemClick()">
-        Dashboard
-      </a>
-    </li>
+    <ul class="list-unstyled components">
+      <li>
+        <a
+          routerLink="/fashionflair/dashboard/welcome"
+          routerLinkActive="active"
+          (click)="onSidebarItemClick()"
+        >
+          <i class="bi bi-speedometer2 me-2"></i> Overview
+        </a>
+      </li>
 
-    <!-- Home -->
-    <li>
-      <a
-        class="dropdown-toggle custom-toggle"
-        (click)="toggleDropdown('generalSetup')"
-      >
-        <div class="d-flex justify-content-between align-items-center w-100">
+      <!-- Profile -->
+      <li>
+        <a class="dropdown-toggle custom-toggle" (click)="toggleDropdown('profile')">
+          <div class="d-flex justify-content-between align-items-center w-100">
+            <span><i class="bi bi-person me-2"></i> Profile</span>
+            <i class="bi" [ngClass]="activeDropdown === 'profile' ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+          </div>
+        </a>
+        <ul class="list-unstyled submenu" [class.show]="activeDropdown === 'profile'">
+          <li>
+            <a routerLink="/fashionflair/dashboard/my-profile" routerLinkActive="active" (click)="onSidebarItemClick()">
+              My Profile
+            </a>
+          </li>
+          <li>
+            <a routerLink="/fashionflair/dashboard/business-profile" routerLinkActive="active" (click)="onSidebarItemClick()">
+              Business Profile
+            </a>
+          </li>
+        </ul>
+      </li>
 
-          <span>
-            <i class="fa fa-tachometer me-3"></i>Home
-          </span>
+      <!-- Categories -->
+      <li>
+        <a class="dropdown-toggle custom-toggle" (click)="toggleDropdown('categories')">
+          <div class="d-flex justify-content-between align-items-center w-100">
+            <span><i class="bi bi-tags me-2"></i> Categories</span>
+            <i class="bi" [ngClass]="activeDropdown === 'categories' ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+          </div>
+        </a>
+        <ul class="list-unstyled submenu" [class.show]="activeDropdown === 'categories'">
+          <li>
+            <a routerLink="/fashionflair/dashboard/main-categories" routerLinkActive="active" (click)="onSidebarItemClick()">
+              Main Categories
+            </a>
+          </li>
+          <li>
+            <a routerLink="/fashionflair/dashboard/sub-categories" routerLinkActive="active" (click)="onSidebarItemClick()">
+              Sub Categories
+            </a>
+          </li>
+        </ul>
+      </li>
 
-          <i
-            class="fa"
-            [ngClass]="{
-              'fa-chevron-down': activeDropdown !== 'generalSetup',
-              'fa-chevron-up': activeDropdown === 'generalSetup'
-            }"
-          ></i>
+      <!-- Products -->
+      <li>
+        <a class="dropdown-toggle custom-toggle" (click)="toggleDropdown('products')">
+          <div class="d-flex justify-content-between align-items-center w-100">
+            <span><i class="bi bi-box-seam me-2"></i> Products</span>
+            <i class="bi" [ngClass]="activeDropdown === 'products' ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+          </div>
+        </a>
+        <ul class="list-unstyled submenu" [class.show]="activeDropdown === 'products'">
+          <li>
+            <a routerLink="/fashionflair/dashboard/products/view-products" routerLinkActive="active" (click)="onSidebarItemClick()">
+              View Products
+            </a>
+          </li>
+          <li>
+            <a routerLink="/fashionflair/dashboard/products/create-products" routerLinkActive="active" (click)="onSidebarItemClick()">
+              Create Product
+            </a>
+          </li>
+        </ul>
+      </li>
 
-        </div>
-      </a>
-
-      <ul
-        class="list-unstyled submenu"
-        [class.show]="activeDropdown === 'generalSetup'"
-      >
-        <li>
-          <a
-            routerLink="/fashionflair/dashboard"
-            routerLinkActive="active"
-            (click)="onSidebarItemClick()"
-          >
-            About
-          </a>
-        </li>
-
-        <li>
-          <a
-            routerLink="/fashionflair/dashboard"
-            routerLinkActive="active"
-            (click)="onSidebarItemClick()"
-          >
-            Designation
-          </a>
-        </li>
-      </ul>
-    </li>
-
-    <!-- Profile -->
-    <li>
-      <a
-        class="dropdown-toggle custom-toggle"
-        (click)="toggleDropdown('profile')"
-      >
-        <div class="d-flex justify-content-between align-items-center w-100">
-
-          <span>
-            <i class="fa fa-user me-3"></i>Profile
-          </span>
-
-          <i
-            class="fa"
-            [ngClass]="{
-              'fa-chevron-down': activeDropdown !== 'profile',
-              'fa-chevron-up': activeDropdown === 'profile'
-            }"
-          ></i>
-
-        </div>
-      </a>
-
-      <ul
-        class="list-unstyled submenu"
-        [class.show]="activeDropdown === 'profile'"
-      >
-        <li>
-          <a
-            routerLink="/fashionflair/dashboard/my-profile"
-            routerLinkActive="active"
-            (click)="onSidebarItemClick()"
-          >
-            My Profile
-          </a>
-        </li>
-
-        <li>
-          <a
-            routerLink="/fashionflair/dashboard/business-profile"
-            routerLinkActive="active"
-            (click)="onSidebarItemClick()"
-          >
-            Business Profile
-          </a>
-        </li>
-      </ul>
-    </li>
-
-    <!-- Categories -->
-    <li>
-      <a
-        class="dropdown-toggle custom-toggle"
-        (click)="toggleDropdown('categories')"
-      >
-        <div class="d-flex justify-content-between align-items-center w-100">
-
-          <span>
-            <i class="fa fa-tags me-2"></i>Categories
-          </span>
-
-          <i
-            class="fa"
-            [ngClass]="{
-              'fa-chevron-down': activeDropdown !== 'categories',
-              'fa-chevron-up': activeDropdown === 'categories'
-            }"
-          ></i>
-
-        </div>
-      </a>
-
-      <ul
-        class="list-unstyled submenu"
-        [class.show]="activeDropdown === 'categories'"
-      >
-        <li>
-          <a
-            routerLink="/fashionflair/dashboard/main-categories"
-            routerLinkActive="active"
-            (click)="onSidebarItemClick()"
-          >
-            Main Categories
-          </a>
-        </li>
-
-        <li>
-          <a
-            routerLink="/fashionflair/dashboard/sub-categories"
-            routerLinkActive="active"
-            (click)="onSidebarItemClick()"
-          >
-            Sub Categories
-          </a>
-        </li>
-      </ul>
-    </li>
-
-    <!-- Products -->
-    <li>
-      <a
-        class="dropdown-toggle custom-toggle"
-        (click)="toggleDropdown('products')"
-      >
-        <div class="d-flex justify-content-between align-items-center w-100">
-
-          <span>
-            <i class="fa fa-cube me-2"></i>Products
-          </span>
-
-          <i
-            class="fa"
-            [ngClass]="{
-              'fa-chevron-down': activeDropdown !== 'products',
-              'fa-chevron-up': activeDropdown === 'products'
-            }"
-          ></i>
-
-        </div>
-      </a>
-
-      <ul
-        class="list-unstyled submenu"
-        [class.show]="activeDropdown === 'products'"
-      >
-        <li>
-          <a
-            routerLink="/fashionflair/dashboard/products/view-products"
-            routerLinkActive="active"
-            (click)="onSidebarItemClick()"
-          >
-            View Product
-          </a>
-        </li>
-
-        <li>
-          <a
-            routerLink="/fashionflair/dashboard/products/create-products"
-            routerLinkActive="active"
-            (click)="onSidebarItemClick()"
-          >
-            Create Product
-          </a>
-        </li>
-      </ul>
-    </li>
-
-  </ul>
-</nav>
-  </div>
+      <li class="mt-3 pt-3 border-top border-secondary-subtle">
+        <a routerLink="/" (click)="onSidebarItemClick()">
+          <i class="bi bi-shop me-2"></i> View Public Storefront
+        </a>
+      </li>
+    </ul>
+  </nav>
 </div>

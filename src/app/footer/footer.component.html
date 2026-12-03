@@ -1,48 +1,66 @@
-<!-- Footer -->
-<footer>
+<footer class="ff-footer">
   <div class="container">
-    <div class="row ">
-      <div class="col-lg-4">
-        <img src="../../assets/Images/ff_navbar_logo.svg" alt="logo" class="footerLogo">
-        <h4 class="d-inline">FASHION FLAIR</h4>
-        <p>Fashion brands need a proper content strategy,
-          an executable marketing plan,
-          and valuable fashion content to attract their audience.
-        </p>
-        <a *ngFor="let link of socialMediaLinks" [href]="link" class="topBannerIcon">
-          <i [class]="link.icon"></i>
+    <div class="row g-4">
+      <!-- Brand & About -->
+      <div class="col-12 col-md-6 col-lg-4">
+        <a routerLink="/" class="footer-brand">
+          <img src="assets/brand/logo-light.svg" alt="FashionFlair" height="34" />
         </a>
-
-      </div>
-      <div class="col-lg-2">
-        <h5>Company</h5>
-        <p>About Us</p>
-        <p>Career</p>
-        <p>Blog</p>
-        <p>Contact Us</p>
-      </div>
-      <div class="col-lg-2">
-        <h5>Customer Services</h5>
-        <P>My Account</P>
-        <P>Track your order</P>
-        <P>Return</P>
-        <P>FAQ</P>
-      </div>
-      <div class="col-lg-2">
-        <h5>Our Information</h5>
-        <p>Privacy</p>
-        <p>User Terms & Conditions</p>
-        <p>Return Policy</p>
-      </div>
-      <div class="col-lg-2">
-        <h5>Contact Info</h5>
-        <p>+91 6390186580</p>
-        <p>arunkumargmail.com</p>
-        <p>24 Anna Nagar,
-          salem,</p>
-        <div>
-          <p>TamilNadu-637505.</p>
+        <p class="footer-about">
+          Curated contemporary fashion crafted for comfort, quality, and everyday confidence. Discover trusted independent sellers and verified collections across India.
+        </p>
+        <div class="footer-social">
+          <a
+            *ngFor="let social of socialMediaLinks"
+            href="javascript:void(0)"
+            class="social-pill"
+            [attr.aria-label]="social.name"
+            [title]="social.name"
+          >
+            <i [class]="social.icon"></i>
+          </a>
         </div>
+      </div>
+
+      <!-- Quick Links -->
+      <div class="col-6 col-md-6 col-lg-2">
+        <h6 class="footer-heading">Shop</h6>
+        <ul class="footer-links">
+          <li><a routerLink="/">All Collections</a></li>
+          <li><a routerLink="/">New Arrivals</a></li>
+          <li><a routerLink="/viewCart">Shopping Cart</a></li>
+          <li><a routerLink="/customer-signIn">My Account</a></li>
+        </ul>
+      </div>
+
+      <!-- Policies & Customer Support -->
+      <div class="col-6 col-md-6 col-lg-3">
+        <h6 class="footer-heading">Customer Care</h6>
+        <ul class="footer-links">
+          <li><a routerLink="/sign-up">Become a Seller</a></li>
+          <li><a routerLink="/forgot-password">Account Recovery</a></li>
+          <li><a href="javascript:void(0)">Returns &amp; Refunds Policy</a></li>
+          <li><a href="javascript:void(0)">Privacy Policy &amp; Terms</a></li>
+        </ul>
+      </div>
+
+      <!-- Contact Info -->
+      <div class="col-12 col-md-6 col-lg-3">
+        <h6 class="footer-heading">Contact Support</h6>
+        <ul class="footer-contact">
+          <li>
+            <i class="bi bi-geo-alt"></i>
+            <span>FashionFlair Marketplace Hub, Bengaluru, India</span>
+          </li>
+          <li>
+            <i class="bi bi-envelope"></i>
+            <span>support&#64;fashionflair.in</span>
+          </li>
+          <li>
+            <i class="bi bi-telephone"></i>
+            <span>+91 800-123-4567 (Mon–Sat, 9 AM–7 PM)</span>
+          </li>
+        </ul>
       </div>
     </div>
   </div>

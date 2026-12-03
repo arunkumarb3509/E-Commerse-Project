@@ -1,80 +1,142 @@
-<!-- Home Page Cards -->
-<div class="container-fluid">
-  <div class="row mt-5" *ngIf="!noProducts">
-    <div class="col-lg-2 col-md-4 col-sm-6 col-12 mb-4" *ngFor="let product of products">
-      <div class="card shadow-sm position-relative" (click)="goToDetails(product.productCode, product.productName)">
-        <!-- Bestseller Badge -->
-        <!-- <span class="badge badge-dark bestseller-badge">BESTSELLER</span> -->
-
-        <a href="#" *ngIf="product.productOffers?.length > 0" class="btn discount-badge">
-          {{ product.productOffers[0].discountPercentage }}%
-        </a>
-
-        <!-- Product Image  [src]="getFirstImage(product)"-->
-        <!-- <img class="card-img-top img-fluid" [src]="product.displayImage" [alt]="product.productName"> -->
-         <!-- <div *ngFor="let img of product.productImages"> -->
-<img
-  class="card-img-top img-fluid"
-  [src]="product.displayImage || getFirstImage(product)"
-  [alt]="product.productName"
-  (error)="product.displayImage = '../../assets/Images/No-Image.png'"
-/>
-
-<!-- </div> -->
-
-        <div class="card-body">
-          <!-- Product Brand & Name -->
-          <h6 class="brand-text">{{ product.brand }}</h6>
-          <h5 class="card-title text-truncate">{{ product.productName }}</h5>
-          <!-- Ratings -->
-          <div class="rating-box">
-            <span class="rating">4.5 ★</span>
-            <span class="text-muted">| 4K</span>
-          </div>
-          <!-- Pricing -->
-          <h6 class="price">
-            <span *ngIf="product.productOffers?.length > 0; else noOffer">
-              <del class="text-muted">₹{{ product.price }}</del>
-              ₹{{ product.productOffers[0].discountPrice }}
-              <span class="offerIcon">({{ product.productOffers[0].discountPercentage }}% off)</span>
-            </span>
-
-            <ng-template #noOffer>
-              ₹{{ product.price }}
-            </ng-template>
-          </h6>
-
-
-          <!-- <h6 class="sale-price">
-            <i class="bi bi-star-fill text-primary"></i> Sale Price ₹{{ product.productOffers[0].discountPrice }}
-          </h6> -->
-          <h6 class="sale-price" *ngIf="product.productOffers?.length > 0; else noSalePrice">
-            <i class="bi bi-star-fill text-primary"></i>
-            Sale Price ₹{{ product.productOffers[0].discountPrice }}
-          </h6>
-
-          <ng-template #noSalePrice>
-            <h6 class="sale-price">
-              <i class="bi bi-star-fill text-primary"></i>
-              Sale Price ₹{{ product.price }}
-            </h6>
-          </ng-template>
-
-          <!-- Action Icons -->
-          <div class="d-flex justify-content-end mt-2">
-            <div *ngIf="product.addedToCart" class="text-success me-3">
-              <i class="bi bi-check-circle-fill"></i> Added to Cart
-            </div>
-            <i class="bi bi-cart-plus action-icon" (click)="addToCart(product.productId); $event.stopPropagation()"></i>
-            <!-- <i class="bi bi-cart-plus action-icon" (click)="addToCart(product._id);$event.stopPropagation()"></i> -->
-
-          </div>
-
-        </div>
+<div class="container py-4">
+  <!-- Loading Skeletons -->
+  <div class="row g-3" *ngIf="isLoading">
+    <div class="col-6 col-md-4 col-lg-3" *ngFor="let item of [1,2,3,4,5,6,7,8]">
+      <div class="app-card p-3">
+        <div class="app-skeleton mb-3" style="height: 210px;"></div>
+        <div class="app-skeleton mb-2" style="height: 14px; width: 45%;"></div>
+        <div class="app-skeleton mb-2" style="height: 18px; width: 85%;"></div>
+        <div class="app-skeleton" style="height: 24px; width: 55%;"></div>
       </div>
     </div>
   </div>
-  <div *ngIf="noProducts" class="text-center text-danger mt-3 p-5">
-    No products found for the selected category.
-  </div>
+
+  <ng-container *ngIf="!isLoading">
+    <!-- Horizontal Scrollable Deals & Offers Section (when offers exist & not searching) -->
+    <section class="mb-5" *ngIf="offerProducts.length > 0 && !searchQuery">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <span class="app-badge badge-danger mb-1">Limited Time</span>
+          <h4 class="fw-bold mb-0">Trending Deals &amp; Offers</h4>
+        </div>
+        <span class="text-muted small">{{ offerProducts.length }} active deals</span>
+      </div>
+
+      <div class="ff-horizontal-strip">
+        <div class="ff-strip-card" *ngFor="let product of offerProducts" (click)="goToDetails(product.productCode, product.productName)">
+          <div class="ff-product-media">
+            <span *ngIf="product.productOffers?.length > 0" class="ff-discount-pill">
+              {{ product.productOffers[0].discountPercentage }}% OFF
+            </span>
+            <img
+              [src]="product.displayImage || getFirstImage(product)"
+              [alt]="product.productName"
+              (error)="product.displayImage = '../../assets/Images/No-Image.png'"
+            />
+          </div>
+          <div class="ff-product-body">
+            <span class="ff-brand-label">{{ product.brand }}</span>
+            <h6 class="ff-product-title text-truncate">{{ product.productName }}</h6>
+            <div class="ff-price-row">
+              <strong class="ff-selling-price">₹{{ product.productOffers[0].discountPrice }}</strong>
+              <del class="ff-original-price">₹{{ product.price }}</del>
+            </div>
+            <div class="ff-card-actions">
+              <button
+                type="button"
+                class="btn-app-primary btn-sm w-100"
+                (click)="addToCart(product.productId); $event.stopPropagation()"
+              >
+                <i class="bi bi-bag-plus"></i> Add to Cart
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Storefront Product Grid -->
+    <section *ngIf="!noProducts">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+          <h4 class="fw-bold mb-0">
+            {{ searchQuery ? 'Search Results for "' + searchQuery + '"' : 'Featured Marketplace Collection' }}
+          </h4>
+          <p class="text-muted small mb-0">{{ products.length }} products available</p>
+        </div>
+      </div>
+
+      <div class="row g-3 g-md-4">
+        <div class="col-6 col-md-4 col-lg-3" *ngFor="let product of products">
+          <div class="ff-product-card h-100" (click)="goToDetails(product.productCode, product.productName)">
+            <div class="ff-product-media">
+              <span *ngIf="product.productOffers?.length > 0" class="ff-discount-pill">
+                {{ product.productOffers[0].discountPercentage }}% OFF
+              </span>
+              <img
+                [src]="product.displayImage || getFirstImage(product)"
+                [alt]="product.productName"
+                (error)="product.displayImage = '../../assets/Images/No-Image.png'"
+              />
+            </div>
+
+            <div class="ff-product-body d-flex flex-column justify-content-between">
+              <div>
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="ff-brand-label">{{ product.brand }}</span>
+                  <span class="ff-rating-chip">
+                    <i class="bi bi-star-fill text-warning"></i> 4.5
+                  </span>
+                </div>
+                <h6 class="ff-product-title text-truncate">{{ product.productName }}</h6>
+                <p class="text-muted small mb-2 text-truncate" *ngIf="product.mainCategory?.categoryName">
+                  {{ product.mainCategory.categoryName }}
+                </p>
+              </div>
+
+              <div>
+                <div class="ff-price-row mb-2">
+                  <ng-container *ngIf="product.productOffers?.length > 0; else standardPrice">
+                    <strong class="ff-selling-price">₹{{ product.productOffers[0].discountPrice }}</strong>
+                    <del class="ff-original-price">₹{{ product.price }}</del>
+                  </ng-container>
+                  <ng-template #standardPrice>
+                    <strong class="ff-selling-price">₹{{ product.price }}</strong>
+                  </ng-template>
+                </div>
+
+                <div class="d-flex gap-2">
+                  <button
+                    type="button"
+                    class="btn-app-primary btn-sm flex-grow-1"
+                    (click)="addToCart(product.productId); $event.stopPropagation()"
+                  >
+                    <i class="bi bi-bag-plus"></i> Add to Cart
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-app-outline btn-sm px-2.5"
+                    (click)="goToDetails(product.productCode, product.productName); $event.stopPropagation()"
+                    aria-label="View details"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Empty State -->
+    <div *ngIf="noProducts" class="app-empty-state my-4">
+      <i class="bi bi-search"></i>
+      <h5>No products found</h5>
+      <p class="small mb-3">Try clearing your search or selecting a different category.</p>
+      <button type="button" class="btn-app-primary" (click)="productService.searchQuery.next(''); fetchAllProducts()">
+        Reset Filters
+      </button>
+    </div>
+  </ng-container>
 </div>

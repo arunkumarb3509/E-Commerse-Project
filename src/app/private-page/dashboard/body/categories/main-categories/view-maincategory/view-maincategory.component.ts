@@ -40,33 +40,32 @@ export class ViewMaincategoryComponent implements OnInit {
   }
 
   loadSelectedCategory(): void {
-    this.spinner.show();
-    const categoryId = this.route.snapshot.paramMap.get('id');
-
     this.categoryService.mainCategoryId.subscribe({
       next: (category) => {
+        this.id = Number(category) || 0;
+      }
+    });
+
+    if (!this.id || this.id <= 0) {
+      return;
+    }
+
+    this.spinner.show();
+    this.categoryService.getMainCategoryById(this.id).subscribe({
+      next: (category) => {
         this.spinner.hide();
-         this.id=category;
-         console.log(category);
-         
-         }
-       });
-   console.log(categoryId);
-      this.categoryService.getMainCategoryById(this.id).subscribe(
-        (category) => {
-          this.spinner.hide();
-          this.selectedCategory = category;
-          this.editMainCategoryForm.patchValue({
-            MainCategoryName: category.categoryName,
-            mainDescription: category.description,
-          });
-        },
-        (error) => {
-          this.spinner.hide();
-          console.error('Error fetching category', error);
-        }
-      );
-    
+        this.selectedCategory = category;
+        this.editMainCategoryForm.patchValue({
+          MainCategoryName: category.categoryName,
+          mainDescription: category.description,
+        });
+      },
+      error: (error) => {
+        this.spinner.hide();
+        console.error('Error fetching category:', error);
+        this.toastr.error(error?.error?.message || 'Unable to load main category');
+      }
+    });
   }
 
   onSubmit(): void {

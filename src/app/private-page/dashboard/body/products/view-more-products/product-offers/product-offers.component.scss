@@ -1,62 +1,98 @@
-@import "src/styles.scss";
+@import '../../../../../../../styles/color.scss';
 
-.card {
-    max-width: 100%;
-    margin: 2px auto;
-    border: 1px solid $productOffer-card-border;
-    border-radius: 8px;
-    background-color: $carousel-indicators-btn-bg;
-    box-shadow: 0 4px 6px $productImage-container-boxShadow;
+.back-pill {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: $text-inverse;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.24);
+    color: $text-inverse;
   }
+}
 
-  .title {
-    font-size: 16px;
+.po-page {
+  padding-bottom: 1.5rem;
+}
+
+.po-summary {
+  padding: 1rem 1.25rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+}
+
+.po-summary-item {
+  span {
+    display: block;
+    font-size: 0.76rem;
     font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: $text-muted;
+    margin-bottom: 0.2rem;
   }
 
-  
-  .input-group {
-    margin-bottom: 1rem;
-    .form-control {
-      border: 1px solid $productOffer-card-border;
-      border-radius: 1px;
-      font-size: 14px;
-  
-     &.is-invalid {
-        border-color:  $is-invalid-borderColor;
-        box-shadow: 0 0 5px $is-invalid-boxShadow;
-      }
-    }
-  
-    .form-floating > label {
-      font-size: 14px;
-      padding: 13px 10px;
-    }
+  strong {
+    font-size: 0.95rem;
+    color: $text-primary;
   }
-  
-  .btn {
-    color:$top-banner-icon;
-     background-color:$top-banner-bg;
-    // width: 100%;
-    font-weight: bold;
+}
+
+.po-card {
+  padding: 1.5rem;
+}
+
+.po-section-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: $text-primary;
+  padding-bottom: 0.7rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid $border-color;
+
+  i {
+    color: $accent;
   }
-  
-  .text-danger {
-    font-size: 12px;
+}
+
+.form-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: $text-secondary;
+  margin-bottom: 0.35rem;
+}
+
+.form-control {
+  border-radius: $radius-md;
+  border: 1.5px solid $border-color;
+
+  &:focus {
+    border-color: $accent;
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
   }
 
-
-  @media screen and (max-width: 768px) {
-    .form-floating > .form-control {
-      font-size: 12px;
-      height: 42px;
-    }
-  
-    .btn {
-      font-size: 14px;
-      padding: 0.4rem 0.8rem;
-    }
+  &[readonly] {
+    background-color: $slate-100;
+    color: $text-muted;
   }
-  
+}
 
-  
+.po-actions {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid $border-color;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}

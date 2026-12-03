@@ -26,16 +26,15 @@ export class CustOrderSuccessComponent implements OnInit {
 
      this.cartService.getOrderById(this.orderId).subscribe({
       next: (res) => {
-        if (res?.success) this.order = res.order;
-        else this.order = res.order || null;
+        this.order = res?.data || res?.order || null;
         this.loading = false;
       },
       error: () => this.loading = false
     });
   }
 
-   goToOrders() {
-    this.router.navigate(['/my-orders']);
+  goToOrders() {
+    this.router.navigate(['/fashionflair/dashboard/my-orders']);
   }
 
   continueShopping() {

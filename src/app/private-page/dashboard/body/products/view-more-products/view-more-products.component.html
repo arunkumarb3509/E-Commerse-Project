@@ -1,274 +1,196 @@
-<div>
-  <div class="banner">
-    <i
-      class="fa fa-arrow-left back-icon"
-      aria-hidden="true"
-      routerLink="/fashionflair/dashboard/products/view-products"
-    ></i>
-    <b>View Products</b>
+<div class="banner">
+  <div class="d-flex align-items-center gap-3">
+    <a class="back-pill" routerLink="/fashionflair/dashboard/products/view-products" title="Back to Products">
+      <i class="bi bi-arrow-left"></i>
+    </a>
+    <div>
+      <h1>Product Overview</h1>
+      <p class="banner-subtitle">Inspect images, pricing, active offers, shipping details, and SEO configuration</p>
+    </div>
   </div>
-
-  <!-- product details page -->
-
-  <div class="product-container-alt" *ngIf="selectedProduct">
-    <!-- Product Images Section -->
-    
-<div class="product-images-alt">
-
-  <div class="main-image-container-alt">
-    <img
-      [src]="mainImage"
-      alt="Main Product Image"
-      class="main-image-alt"
-    />
+  <div class="d-flex gap-2 flex-wrap">
+    <button type="button" class="btn-app-outline banner-btn" routerLink="/fashionflair/dashboard/products/create-product-images">
+      <i class="bi bi-images"></i> Manage Images
+    </button>
+    <button
+      *ngIf="!selectedProductOffer"
+      type="button"
+      class="btn-app-primary"
+      routerLink="/fashionflair/dashboard/products/create-product-offers"
+    >
+      <i class="bi bi-percent"></i> Add Offer
+    </button>
   </div>
-
-  <div
-    class="thumbnail-container-alt"
-    *ngIf="getProductImages.length > 0; else noImageTemplate"
-  >
-    <img
-      *ngFor="let image of getProductImages"
-      [src]="getImageSource(image)"
-      [class.selected]="getImageSource(image) === selectedImage"
-      alt="Product Thumbnail"
-      class="thumbnail-alt"
-      (click)="changeMainImage(getImageSource(image))"
-    />
-  </div>
-
-  <ng-template #noImageTemplate>
-    <p class="text-danger">No images available for this product.</p>
-  </ng-template>
-
-  <div
-    class="add-image-alt"
-    routerLink="/fashionflair/dashboard/products/create-product-images"
-  >
-    <i class="fa fa-plus-circle add-offer-icon"></i>
-    Add Image
-  </div>
-
 </div>
 
+<div class="vmp-page" *ngIf="selectedProduct">
+  <div class="row g-4">
+    <!-- Left Column: Gallery -->
+    <div class="col-12 col-lg-5">
+      <div class="app-card vmp-gallery-card">
+        <div class="vmp-main-image-wrap">
+          <img [src]="mainImage" alt="Main Product Image" class="vmp-main-image" />
+        </div>
 
-    <!-- Product Details Section -->
-    <div class="product-details-alt">
-      <div class="container product-container">
-        <div class="row">
-          <!-- Product Details Card (Invisible) -->
-          <div class="col-md-6">
-            <div class="card">
-              <div class="card-body">
-                <h5 class="card-title"><strong>Product Details</strong></h5>
-                <p class="card-text">
-                  <strong>Product Name:</strong
-                  >{{ selectedProduct.productName }}
-                </p>
-                <p class="card-text">
-                  <strong>Brand:</strong> {{ selectedProduct.brand }}
-                </p>
-                <p class="card-text">
-                  <strong>Price:</strong> ${{ selectedProduct.price }}
-                </p>
-                <p class="card-text">
-                  <strong>Description:</strong>
-                  {{ selectedProduct.productDescription }}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Shipping Information Card (Invisible) -->
-          <div class="col-md-6">
-            <div class="card">
-              <div class="card-body">
-                <h5 class="card-title"><strong>Shipping Details</strong></h5>
-                <p class="card-text">
-                  <strong>Shipping Class:</strong>
-                  {{ selectedProduct.shippingInformation[0]?.shippingClass || 'N/A' }}
-                </p>
-                <p class="card-text">
-                  <strong>Dimensions:</strong>
-                  {{ selectedProduct.shippingInformation[0]?.dimensions || 'N/A' }}
-                </p>
-                <p class="card-text">
-                  <strong>Weight:</strong>
-                  {{ selectedProduct.shippingInformation[0]?.weight ?? 'N/A' }}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <!-- SEO Information (Invisible) -->
-          <div class="col-md-6">
-            <div class="card">
-              <div class="card-body">
-                <h5 class="card-title"><strong>SEO Information</strong></h5>
-                <p class="card-text">
-                  <strong>Meta Title:</strong>
-                  {{ selectedProduct.seoInformation[0]?.metaTitle || 'N/A' }}
-                </p>
-                <p class="card-text">
-                  <strong>Keywords:</strong>
-                  {{ selectedProduct.seoInformation[0]?.keywords || 'N/A' }}
-                </p>
-                <p class="card-text">
-                  <strong>Meta Description:</strong>
-                  {{ selectedProduct.seoInformation[0]?.metaDescription || 'N/A' }}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Product Offers (Invisible) -->
-          <!-- <div class="col-md-6">
-            <div class="card">
-              <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                  <h5 class="card-title"><strong>Product Offers</strong></h5>
-                  <i *ngIf="!selectedProductOffer"
-                    class="fa fa-plus-circle add-offer-icon"
-                    routerLink="/fashionflair/dashboard/products/create-product-offers"
-                  ></i>
-                  <span *ngIf="selectedProductOffer"
-            class="badge px-3 py-2"
-            [ngClass]="{
-              'bg-success': selectedProductOffer.status.includes('in'),
-              'bg-warning text-dark': selectedProductOffer.status.includes('today'),
-              'bg-danger': selectedProductOffer.status.includes('ago')
-            }"
+        <div class="vmp-thumbs" *ngIf="getProductImages.length > 0; else noImageTemplate">
+          <button
+            type="button"
+            class="vmp-thumb-btn"
+            *ngFor="let image of getProductImages"
+            [class.active]="getImageSource(image) === selectedImage"
+            (click)="changeMainImage(getImageSource(image))"
           >
-            {{ selectedProductOffer.status }}
-          </span>
-                </div>
+            <img [src]="getImageSource(image)" alt="Product Thumbnail" />
+          </button>
+        </div>
 
-                
-                <div *ngIf="selectedProductOffer; else noOffer">
-                  <p class="card-text">
-                    <strong>Offer Name:</strong>
-                    {{ selectedProductOffer.productOffer.offerName }}
-                  </p>
-                  <p class="card-text">
-                    <strong>Description:</strong>
-                    {{ selectedProductOffer.productOffer.description }}
-                  </p>
-                  <p class="card-text">
-                    <strong>Discount Percentage:</strong>
-                    {{ selectedProductOffer.productOffer.discountPercentage }}%
-                  </p>
-                  <p class="card-text">
-                    <strong>Discount Price:</strong> ${{
-                      selectedProductOffer.productOffer.discountPrice
-                    }}
-                  </p>
-                </div>
+        <ng-template #noImageTemplate>
+          <p class="text-muted small text-center my-3">No gallery images uploaded for this product yet.</p>
+        </ng-template>
 
-                
-                <ng-template #noOffer>
-                  <p class="text-danger text-center">
-                    No product offer for this product.
-                  </p>
-                </ng-template>
-              </div>
-            </div>
-          </div> -->
-
-          <div class="col-md-6">
-  <div class="card position-relative">
-
-    <div class="card-body">
-
-      <!-- Header -->
-      <div class="d-flex justify-content-between align-items-center">
-        <h5 class="card-title mb-0">
-          <strong>Product Offers</strong>
-        </h5>
-
-        <!-- Plus icon only -->
-        <i
-          *ngIf="!selectedProductOffer"
-          class="fa fa-plus-circle add-offer-icon fs-4"
-          routerLink="/fashionflair/dashboard/products/create-product-offers"
-        ></i>
+        <button
+          type="button"
+          class="btn-app-outline w-100 mt-3"
+          routerLink="/fashionflair/dashboard/products/create-product-images"
+        >
+          <i class="bi bi-plus-circle"></i> Add / Upload Images
+        </button>
       </div>
-
-      <!-- Offer Content -->
-      <div *ngIf="selectedProductOffer; else noOffer" class="mt-3">
-
-        <p class="card-text mb-1">
-          <strong>Offer Name:</strong>
-          {{ selectedProductOffer.productOffer.offerName || 'N/A'}}
-        </p>
-
-        <p class="card-text mb-1">
-          <strong>Description:</strong>
-          {{ selectedProductOffer.productOffer.description|| 'N/A' }}
-        </p>
-
-        <p class="card-text mb-1">
-          <strong>Discount Percentage:</strong>
-          {{ selectedProductOffer.productOffer.discountPercentage }}%
-        </p>
-
-        <p class="card-text mb-0">
-          <strong>Discount Price:</strong>
-          ${{ selectedProductOffer.productOffer.discountPrice|| 'N/A' }}
-        </p>
-      </div>
-
-      <!-- No Offer -->
-      <ng-template #noOffer>
-        <p class="text-danger text-center mt-3">
-          No product offer for this product.
-        </p>
-      </ng-template>
-
     </div>
 
-    <!-- ⭐ TOP RIGHT BADGE -->
-    <span
-      *ngIf="selectedProductOffer"
-      class="badge position-absolute top-0 end-0 m-2 px-3 py-2"
-      [ngClass]="{
-        'bg-success': selectedProductOffer.status.includes('in'),
-        'bg-warning text-dark': selectedProductOffer.status.includes('today'),
-        'bg-danger': selectedProductOffer.status.includes('ago')
-      }"
-    >
-      {{ selectedProductOffer.status|| 'N/A' }}
-    </span>
+    <!-- Right Column: Detail Cards -->
+    <div class="col-12 col-lg-7">
+      <div class="row g-3">
+        <!-- Product Details -->
+        <div class="col-md-6">
+          <div class="app-card vmp-info-card">
+            <h6 class="vmp-card-title"><i class="bi bi-box-seam"></i> Product Details</h6>
+            <div class="vmp-kv">
+              <span>Name</span>
+              <strong>{{ selectedProduct.productName }}</strong>
+            </div>
+            <div class="vmp-kv">
+              <span>Brand</span>
+              <strong>{{ selectedProduct.brand }}</strong>
+            </div>
+            <div class="vmp-kv">
+              <span>Price</span>
+              <strong>₹{{ selectedProduct.price | number:'1.2-2' }}</strong>
+            </div>
+            <div class="vmp-desc" *ngIf="selectedProduct.productDescription">
+              {{ selectedProduct.productDescription }}
+            </div>
+          </div>
+        </div>
 
-  </div>
-</div>
-          <!-- Category Information (Invisible) -->
-          <div class="col-md-6">
-            <div class="card">
-              <div class="card-body">
-                <h5 class="card-title">
-                  <strong>Category Information</strong>
-                </h5>
-                <p class="card-text">
-                  <strong>Main Category:</strong>
-                  {{ selectedProduct.mainCategory.categoryName }}
-                </p>
-                <!-- <p class="card-text"><strong>Subcategory:</strong> {{ selectedProduct.subcategory.subCategoryName }}</p> -->
-                <p class="card-text">
-                  <strong>Category Type:</strong>
-                  {{ selectedProduct.categoryType?.typeName || 'N/A' }}
-                </p>
-                <p class="card-text">
-                  <strong>Material Type:</strong>
-                  {{ selectedProduct.materialType || 'N/A' }}
-                </p>
-                <p class="card-text">
-                  <strong>Return Policy:</strong>
-                  {{ selectedProduct.seoInformation.returnPolicy || 'N/A' }}
-                </p>
-                <p class="card-text">
-                  <strong>Care Instructions:</strong>
-                  {{ selectedProduct.seoInformation.careInstructions || 'N/A' }}
-                </p>
+        <!-- Product Offer -->
+        <div class="col-md-6">
+          <div class="app-card vmp-info-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="vmp-card-title mb-0"><i class="bi bi-tag"></i> Product Offer</h6>
+              <span
+                *ngIf="selectedProductOffer"
+                class="app-badge"
+                [ngClass]="{
+                  'app-badge-success': selectedProductOffer.status?.includes('in'),
+                  'app-badge-warning': selectedProductOffer.status?.includes('today'),
+                  'app-badge-danger': selectedProductOffer.status?.includes('ago')
+                }"
+              >
+                {{ selectedProductOffer.status || 'Active' }}
+              </span>
+            </div>
+
+            <ng-container *ngIf="selectedProductOffer; else noOffer">
+              <div class="vmp-kv">
+                <span>Offer Name</span>
+                <strong>{{ selectedProductOffer.productOffer?.offerName || 'N/A' }}</strong>
+              </div>
+              <div class="vmp-kv">
+                <span>Discount</span>
+                <strong>{{ selectedProductOffer.productOffer?.discountPercentage }}%</strong>
+              </div>
+              <div class="vmp-kv">
+                <span>Offer Price</span>
+                <strong class="text-success">₹{{ selectedProductOffer.productOffer?.discountPrice || 'N/A' }}</strong>
+              </div>
+              <div class="vmp-desc" *ngIf="selectedProductOffer.productOffer?.description">
+                {{ selectedProductOffer.productOffer.description }}
+              </div>
+            </ng-container>
+
+            <ng-template #noOffer>
+              <div class="text-center py-3">
+                <p class="text-muted small mb-2">No promotional offer linked yet.</p>
+                <button type="button" class="btn-app-outline btn-sm" routerLink="/fashionflair/dashboard/products/create-product-offers">
+                  <i class="bi bi-plus-lg"></i> Create Offer
+                </button>
+              </div>
+            </ng-template>
+          </div>
+        </div>
+
+        <!-- Shipping Information -->
+        <div class="col-md-6">
+          <div class="app-card vmp-info-card">
+            <h6 class="vmp-card-title"><i class="bi bi-truck"></i> Shipping Details</h6>
+            <div class="vmp-kv">
+              <span>Shipping Class</span>
+              <strong>{{ selectedProduct.shippingInformation?.[0]?.shippingClass || 'N/A' }}</strong>
+            </div>
+            <div class="vmp-kv">
+              <span>Dimensions</span>
+              <strong>{{ selectedProduct.shippingInformation?.[0]?.dimensions || 'N/A' }}</strong>
+            </div>
+            <div class="vmp-kv">
+              <span>Weight</span>
+              <strong>{{ selectedProduct.shippingInformation?.[0]?.weight?.$numberDecimal ?? selectedProduct.shippingInformation?.[0]?.weight ?? 'N/A' }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Category Information -->
+        <div class="col-md-6">
+          <div class="app-card vmp-info-card">
+            <h6 class="vmp-card-title"><i class="bi bi-folder2-open"></i> Category &amp; Policy</h6>
+            <div class="vmp-kv">
+              <span>Main Category</span>
+              <strong>{{ selectedProduct.mainCategory?.categoryName || 'N/A' }}</strong>
+            </div>
+            <div class="vmp-kv">
+              <span>Category Type</span>
+              <strong>{{ selectedProduct.categoryType?.typeName || 'N/A' }}</strong>
+            </div>
+            <div class="vmp-kv">
+              <span>Material</span>
+              <strong>{{ selectedProduct.materialType || 'N/A' }}</strong>
+            </div>
+            <div class="vmp-kv">
+              <span>Return Policy</span>
+              <strong>{{ selectedProduct.returnPolicy || selectedProduct.seoInformation?.[0]?.returnPolicy || 'N/A' }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEO Information -->
+        <div class="col-12">
+          <div class="app-card vmp-info-card">
+            <h6 class="vmp-card-title"><i class="bi bi-search"></i> SEO Metadata</h6>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div class="vmp-kv">
+                  <span>Meta Title</span>
+                  <strong>{{ selectedProduct.seoInformation?.[0]?.metaTitle || 'N/A' }}</strong>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="vmp-kv">
+                  <span>Keywords</span>
+                  <strong>{{ selectedProduct.seoInformation?.[0]?.keywords || 'N/A' }}</strong>
+                </div>
+              </div>
+              <div class="col-12" *ngIf="selectedProduct.seoInformation?.[0]?.metaDescription">
+                <div class="vmp-desc">{{ selectedProduct.seoInformation[0].metaDescription }}</div>
               </div>
             </div>
           </div>
