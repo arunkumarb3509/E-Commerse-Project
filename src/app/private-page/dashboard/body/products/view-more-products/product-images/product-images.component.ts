@@ -53,65 +53,76 @@ export class ProductImagesComponent implements OnInit {
    }
 
   ngOnInit(): void {
-    this.loadProductById();
-
     this.productService.productId.subscribe((id) => {
-      if (id !== null) {
-        this.loadProductDetails(id);
+      this.id = Number(id) || 0;
+      if (this.id > 0) {
+        this.loadProductDetails(this.id);
       }
     });
   }
 
   loadProductDetails(id: number): void {
+    if (!id || id <= 0) {
+      return;
+    }
     this.spinner.show();
-    this.productService.getProductById(id).subscribe(
-      (product) => {
+    this.productService.getProductById(id).subscribe({
+      next: (product) => {
         this.spinner.hide();
-        this.selectedProduct = product;
+        this.selectedProduct = product.data;
+        console.log('Product Details API Response:', product);
         // Check if the product has images
-        if (product.productImages && product.productImages.length > 0) {
-          this.mainImage = `data:image/png;base64,${product.productImages[0].images}`; 
+        if (product.data.productImages && product.data.productImages.length > 0) {
+          this.mainImage = `data:image/png;base64,${product.data.productImages[0].images}`;
           this.selectedImage = this.mainImage;
           this.noImagesFound = false;
         } else {
           this.noImagesFound = true;
-          this.mainImage = '../../../assets/Images/no-image-available.png'; 
+          this.mainImage = '../../../assets/Images/no-image-available.png';
         }
       },
-      (error) => {
+      error: (error) => {
         this.spinner.hide();
         console.error('Error fetching product:', error);
       }
-    );
+    });
   }
 
   loadProductById(): void {
-    const productId = this.route.snapshot.paramMap.get('id');
     this.spinner.show();
+
     this.productService.productId.subscribe({
-     next: (product) => {
+      next: (product) => {
+        this.id = product;
+      }
+    });
+
+    if (!this.id) {
       this.spinner.hide();
-        this.id=product;
-        }
-      });
- 
+      return;
+    }
+
     // Fetch product details by ID
-    this.productService.getProductById(this.id).subscribe(
-      (product) => {
+    this.productService.getProductById(this.id).subscribe({
+      next: (product) => {
         this.spinner.hide();
         this.selectedProduct = product;
-        if (product.noImagesFound) {
-          this.noImagesFound=false;
+        console.log('Product by ID API Response:', product);
+        if (product.productImages && product.productImages.length > 0) {
+          this.mainImage = `data:image/png;base64,${product.productImages[0].images}`;
+          this.selectedImage = this.mainImage;
+          this.noImagesFound = false;
         } else {
-          this.noImagesFound=true;
+          this.noImagesFound = true;
+          this.mainImage = '../../../assets/Images/no-image-available.png';
         }
-    },
-      (error) => {
+      },
+      error: (error) => {
         this.spinner.hide();
         console.error('Error fetching product:', error);
       }
-    );
-   }
+    });
+  }
 
   onFileSelected(event: Event, index: number): void {
     const file = (event.target as HTMLInputElement).files?.[0];

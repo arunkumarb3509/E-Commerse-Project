@@ -27,10 +27,21 @@ export class ProductService {
   // private submitOrderUrl='http://localhost:5000/api/submitCustomerOrder';
 
 
-  productId = new BehaviorSubject(0);
+  productId = new BehaviorSubject<number>(this.getStoredProductId());
   categoryTypeId = new BehaviorSubject(0);
 
-  constructor(private http: HttpClient) { }
+  constructor(private http: HttpClient) {
+    this.productId.subscribe((id) => {
+      if (id && id > 0) {
+        sessionStorage.setItem('selectedProductId', String(id));
+      }
+    });
+  }
+
+  private getStoredProductId(): number {
+    const stored = sessionStorage.getItem('selectedProductId');
+    return stored ? Number(stored) : 0;
+  }
 
   // Function to set headers, such as authentication tokens
   private getHeaders(): HttpHeaders {

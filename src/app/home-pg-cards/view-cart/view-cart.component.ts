@@ -37,32 +37,51 @@ export class ViewCartComponent implements OnInit {
   }
 
 
-  calculatePriceDetails() {
-    // Reset all values before calculation
-    this.totalPrice = 0;
-    this.totalDiscount = 0;
-    this.cartCount = 0;
-  
-    this.cartItems.forEach(item => {
-      const originalPrice = item.product.price;
-      const quantity = item.quantity;
-      const hasOffer = item.product.productOffers && item.product.productOffers.length > 0;
-  
-      // Use discounted price if offer exists, else use original
-      const discountedPrice = hasOffer ? item.product.productOffers[0].discountPrice : originalPrice;
-      
-      // Calculate totals
-      this.totalPrice += originalPrice * quantity; // total original price
-      this.totalDiscount += (originalPrice - discountedPrice) * quantity; // total discount
-      this.cartCount += quantity;
-    });
-  
-    this.savedAmount = this.totalDiscount;
-  
-    // Calculate final amount after discount + charges
-    const baseTotal = this.totalPrice - this.totalDiscount;
-    this.finalAmount = baseTotal + this.platformFee + this.deliveryCharge;
-  }
+calculatePriceDetails(): void {
+  let originalTotal = 0;
+  let discountTotal = 0;
+  let quantityTotal = 0;
+
+  this.cartItems.forEach((item: any) => {
+    const product = item.product;
+
+    const originalPrice = Number(product?.price) || 0;
+    const quantity = Number(item.quantity) || 1;
+
+    const offer = product?.productOffers?.[0];
+    const offerPrice = Number(offer?.discountPrice);
+
+    const discountedPrice =
+      offer && Number.isFinite(offerPrice) &&
+      offerPrice >= 0 && offerPrice < originalPrice
+        ? offerPrice
+        : originalPrice;
+
+    originalTotal += originalPrice * quantity;
+
+    discountTotal +=
+      (originalPrice - discountedPrice) * quantity;
+
+    quantityTotal += quantity;
+  });
+
+  this.cartCount = quantityTotal;
+  this.totalPrice = Number(originalTotal.toFixed(2));
+  this.totalDiscount = Number(discountTotal.toFixed(2));
+
+  this.savedAmount = this.totalDiscount;
+
+  this.finalAmount = Number(
+    (
+      this.totalPrice -
+      this.totalDiscount +
+      this.platformFee +
+      this.deliveryCharge
+    ).toFixed(2)
+  );
+
+  this.cartService.updateCartCount();
+}
   
   placeOrder(): void {
     const orderData = {
@@ -85,142 +104,161 @@ export class ViewCartComponent implements OnInit {
   }
   
 
-  getCartItems(): void {
-    const guestUserId = sessionStorage.getItem('guestUserId');
-    if (guestUserId) {
-      // const parsedCustomerId = Number(customerId);
-      
-      this.cartService.updateCartCountFromServer(guestUserId); 
+ getCartItems(): void {
+  const guestUserId = sessionStorage.getItem('guestUserId');
 
-      this.cartService.getCartItemsByCustomer(guestUserId).subscribe(
-        (response) => {
-          if (response && response.cartItems && Array.isArray(response.cartItems)) {
-            this.cartItems = response.cartItems.map((item: any) => {
-              let displayImage = this.mainImage;
-
-              if (item.productId  && item.productId.productImages && item.productId.productImages.length > 0) {
-                const firstImage = item.productId.productImages[0];
-  
-                if (firstImage.images && firstImage.images.data) {
-                  displayImage = this.arrayBufferToBase64(firstImage.images.data);
-                } else if (firstImage.imageUrl) {
-                  displayImage = firstImage.imageUrl;
-                }
-              }
-  
-              return {
-                ...item,
-                quantity: item.quantity ?? 1,
-                product: {
-                  ...item.productId,
-                  displayImage: displayImage
-                }
-              };
-            });
-            this.updateCartCount();
-            this.calculatePriceDetails();
-
-          } else {
-            console.warn("Unexpected response structure:", response);
-            this.cartItems = [];
-            this.updateCartCount();
-          }
-        },
-        (error) => {
-          console.error("Error fetching cart items:", error);
-          this.cartItems = [];
-          this.updateCartCount();
-        }
-      );
-    } else {
-      console.warn("No customerId found in session storage.");
-      this.cartItems = [];
-      this.updateCartCount();
-    }
+  if (!guestUserId) {
+    this.cartItems = [];
+    this.calculatePriceDetails();
+    return;
   }
+
+  this.cartService.getCartItemsByCustomer(guestUserId).subscribe({
+    next: (response: any) => {
+      console.log('Cart API Response:', response);
+
+      const items = response?.cartItems || [];
+
+      this.cartItems = items.map((item: any) => ({
+        ...item,
+        quantity: Number(item.quantity) || 1,
+
+        // Actual API response contains product as an object
+        product: this.prepareProduct(item.product)
+      }));
+
+      console.log('Mapped cart items:', this.cartItems);
+
+      this.calculatePriceDetails();
+      this.cartService.updateCartCountFromServer(guestUserId);
+    },
+
+    error: (error) => {
+      console.error('Error fetching cart items:', error);
+      this.cartItems = [];
+      this.calculatePriceDetails();
+    }
+  });
+}
   
   
 
   // Convert ArrayBuffer to Base64 string
-  arrayBufferToBase64(buffer: any): string {
-    let binary = '';
-    const bytes = new Uint8Array(buffer);
-    for (let i = 0; i < bytes.byteLength; i++) {
-      binary += String.fromCharCode(bytes[i]);
+arrayBufferToBase64(buffer: any): string {
+  try {
+    const data = buffer?.type === 'Buffer' ? buffer.data : buffer;
+
+    if (!Array.isArray(data) || data.length === 0) {
+      return this.mainImage;
     }
+
+    let binary = '';
+    const chunkSize = 8192;
+
+    for (let i = 0; i < data.length; i += chunkSize) {
+      binary += String.fromCharCode(...data.slice(i, i + chunkSize));
+    }
+
     return `data:image/jpeg;base64,${btoa(binary)}`;
+  } catch (error) {
+    console.error('Image conversion failed:', error);
+    return this.mainImage;
   }
+}
+
+prepareProduct(product: any): any {
+  if (!product) {
+    return {
+      displayImage: this.mainImage,
+      productName: 'Product unavailable'
+    };
+  }
+
+  let displayImage = this.mainImage;
+
+  const firstImage = product.productImages?.[0];
+
+  if (firstImage?.images?.data?.length) {
+    displayImage = this.arrayBufferToBase64(firstImage.images);
+  } else if (firstImage?.imageUrl) {
+    const imageUrl = firstImage.imageUrl;
+
+    displayImage = imageUrl.startsWith('http')
+      ? imageUrl
+      : `http://localhost:5000${imageUrl.startsWith('/') ? '' : '/'}${imageUrl}`;
+  }
+
+  return {
+    ...product,
+    displayImage
+  };
+}
 
 
 
   getSavedItems(): void {
-    const guestUserId = sessionStorage.getItem('guestUserId');
-   
-    if (!guestUserId) {
-      this.toastr.error("Guest User ID not found. Please refresh the page.");
-      return;
-    }
-    if (guestUserId) {
-      // const parsedCustomerId = Number(customerId);
-      this.cartService.updateCartCountFromServer(guestUserId);
+  const guestUserId = sessionStorage.getItem('guestUserId');
 
-      this.cartService.getSavedItemsByCustomer(guestUserId).subscribe(
-        (response) => {
-          if (response && Array.isArray(response.savedItems) && response.savedItems.length > 0) {
-            this.savedSuccess = true;
-            this.savedItems = response.savedItems.map((item: any) => {
-              let displayImage = this.mainImage;
-              if (item.productId?.productImages?.length > 0) {
-                const firstImage = item.productId.productImages[0];
-                if (firstImage.images?.data) {
-                  displayImage = this.arrayBufferToBase64(firstImage.images.data);
-                } else if (firstImage.imageUrl) {
-                  displayImage = firstImage.imageUrl;
-                }
-              }
-  
-              return {
-                ...item,
-                product: {
-                  ...item.productId,
-                  displayImage: displayImage
-                }
-              };
-            });
-          } else {
-            this.savedItems = [];
-            this.savedSuccess = false;
-          }
-        },
-        (error) => {
-          console.error("Error fetching saved items:", error);
-          this.savedItems = [];
-          this.savedSuccess = false;
-        }
-      );
-    }
+  if (!guestUserId) {
+    this.savedItems = [];
+    return;
   }
+
+  this.cartService.getSavedItemsByCustomer(guestUserId).subscribe({
+    next: (response: any) => {
+      console.log('Saved Items API Response:', response);
+
+      const items = response?.savedItems || [];
+
+      this.savedItems = items.map((item: any) => {
+        // Support either product relation format
+        const product =
+          item.product ||
+          (typeof item.productId === 'object' ? item.productId : null);
+
+        return {
+          ...item,
+          product: this.prepareProduct(product)
+        };
+      });
+
+      this.savedSuccess = this.savedItems.length > 0;
+
+      console.log('Mapped saved items:', this.savedItems);
+    },
+
+    error: (error) => {
+      console.error('Error fetching saved items:', error);
+      this.savedItems = [];
+      this.savedSuccess = false;
+    }
+  });
+}
   
   
   increaseQuantity(index: number): void {
-    const item = this.cartItems[index];
-  
-    if (item.quantity < item.product.stockQuantity) {
-      item.quantity++;
-      // this.updateCartCount(); // optional if you're using cartCount elsewhere
-      this.calculatePriceDetails(); // 🔥 recalculate all totals
-    } else {
-      this.toastr.error(`Stock Limit Reached, Only ${item.product.stockQuantity} items available!`);
-    }
+  const item = this.cartItems[index];
+
+  const stock = Number(item.product?.stockQuantity) || 0;
+
+  if (item.quantity < stock) {
+    item.quantity++;
+    this.calculatePriceDetails();
+  } else {
+    this.toastr.error(
+      `Stock Limit Reached. Only ${stock} items available!`
+    );
   }
-  
-  decreaseQuantity(index: number): void {
-    if (this.cartItems[index].quantity > 1) {
-      this.cartItems[index].quantity--;
-      // this.updateCartCount(); // optional
-      this.calculatePriceDetails(); 
-    }
+}
+
+decreaseQuantity(index: number): void {
+  const item = this.cartItems[index];
+
+  if (item.quantity > 1) {
+    item.quantity--;
+    this.calculatePriceDetails();
   }
+}
   
   
   removeItem(productId: string): void {
@@ -248,22 +286,30 @@ export class ViewCartComponent implements OnInit {
     );
   }
   
-  updateCartCount() {
-    // this.calculatePriceDetails();
-    this.cartCount = this.cartItems.reduce((total, item) => total + item.quantity, 0);
-    this.totalPrice = this.cartItems.reduce((sum, item) => {
-      const hasOffer = item.product.productOffers?.length > 0;
+  // updateCartCount() {
+  //   // this.calculatePriceDetails();
+  //   this.cartCount = this.cartItems.reduce((total, item) => total + item.quantity, 0);
+  //   this.totalPrice = this.cartItems.reduce((sum, item) => {
+  //     const hasOffer = item.product.productOffers?.length > 0;
   
-      const discountPrice = hasOffer
-        ? (item.product.productOffers[0].discountPrice ?? (item.product.price || 0))
-        : (item.product.price || 0);
+  //     const discountPrice = hasOffer
+  //       ? (item.product.productOffers[0].discountPrice ?? (item.product.price || 0))
+  //       : (item.product.price || 0);
   
-      return sum + (discountPrice * item.quantity);
-    }, 0);
+  //     return sum + (discountPrice * item.quantity);
+  //   }, 0);
   
-    // Notify cartService about the update if necessary
-    this.cartService.updateCartCount();
-  }
+  //   // Notify cartService about the update if necessary
+  //   this.cartService.updateCartCount();
+  // }
+  updateCartCount(): void {
+  this.cartCount = this.cartItems.reduce(
+    (total, item) => total + (Number(item.quantity) || 1),
+    0
+  );
+
+  this.cartService.updateCartCount();
+}
 
 
   saveForLater(productId: string): void {
@@ -291,36 +337,49 @@ export class ViewCartComponent implements OnInit {
     );
   }
   
-  moveToCart(productId: string): void {
-    const guestUserId = sessionStorage.getItem('guestUserId');
+  moveToCart(productId: number): void {
+  const guestUserId = sessionStorage.getItem('guestUserId');
 
-    if (!guestUserId) {
-      this.toastr.error("Guest User ID not found. Please refresh the page.");
-      return;
-    }
-
-    this.cartService.moveItemToCart(productId, guestUserId).subscribe(
-      (response) => {
-        if (response.moveToCartSuccess) {
-          this.toastr.success("Item moved to Cart!");
-          this.cartService.updateCartCountFromServer(guestUserId); 
-          this.getCartItems();
-          this.getSavedItems();
-        } else if (response.alreadyInCart) {
-          this.toastr.warning("Product already exists in cart.");
-        } else if (response.notInSavedItems) {
-          this.toastr.info("Product not found in saved items.");
-        } else {
-          this.toastr.error("Failed to move item to cart.");
-        }
-      },
-      (error) => {
-        console.error(error);
-        this.toastr.error("Error moving item.");
-      }
-    );
-    
+  if (!guestUserId || !productId) {
+    this.toastr.error('Product ID or Guest User ID missing.');
+    return;
   }
+
+  console.log('Moving product to cart:', productId);
+
+  this.cartService.moveItemToCart(
+    String(productId),
+    guestUserId
+  ).subscribe({
+    next: (response: any) => {
+      console.log('Move to cart response:', response);
+
+      if (response.moveToCartSuccess) {
+        this.toastr.success('Item moved to Cart!');
+
+        this.getCartItems();
+        this.getSavedItems();
+        this.cartService.updateCartCountFromServer(guestUserId);
+
+      } else if (response.alreadyInCart) {
+        this.toastr.warning('Product already exists in cart.');
+
+      } else if (response.notInSavedItems) {
+        this.toastr.info('Product not found in saved items.');
+
+      } else {
+        this.toastr.error(response.message || 'Failed to move item.');
+      }
+    },
+
+    error: (error) => {
+      console.error('Move to cart API error:', error);
+      this.toastr.error(
+        error.error?.message || 'Error moving item to cart.'
+      );
+    }
+  });
+}
   
   
   removeSavedItem(productId: string): void {

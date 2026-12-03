@@ -41,44 +41,69 @@ export class HomePgCardsComponent implements OnInit {
   }
   
 
-  fetchAllProducts(): void {
-    this.productService.getAllProductDetails().subscribe(
-      (response) => {
-        this.products = response;
-        this.noProducts = this.products.length === 0;
   
-        this.products.forEach((product) => {
-          if (product.productImages && product.productImages.length > 0) {
-            const firstImage = product.productImages[0];
-            if (firstImage.images && firstImage.images.data) {
-              product.displayImage = this.arrayBufferToBase64(firstImage.images.data);
-            } else if (firstImage.imageUrl) {
-              product.displayImage = firstImage.imageUrl; // Use the URL if available
-            } else {
-              product.displayImage = '../../assets/Images/No-Image.png'; // Default Image
-            }
-          } else {
-            product.displayImage = '../../assets/Images/No-Image.png'; // Default Image
-          }
-        });
-  
-        this.selectedImage = this.products.length > 0 ? this.products[0].displayImage : this.mainImage;
-      },
-      (error) => {
-        console.error('Error fetching all products:', error);
-        this.noProducts = true;
-      }
-    );
+fetchAllProducts(): void {
+  this.productService.getAllProductDetails().subscribe({
+    next: (response) => {
+      console.log('All Products API Response:', response);
+
+      this.products = response?.data ?? response ?? [];
+      this.noProducts = this.products.length === 0;
+
+      this.products.forEach((product) => {
+        product.displayImage = this.getFirstImage(product);
+      });
+
+      console.log('Products with images:', this.products);
+    },
+    error: (error) => {
+      console.error('Error fetching all products:', error);
+      this.noProducts = true;
+    }
+  });
+}
+
+
+
+getFirstImage(product: any): string {
+  const image = product?.productImages?.[0];
+
+  if (!image) {
+    return '../../assets/Images/No-Image.png';
   }
 
-getFirstImage(product: any) {
-  if (product.productImages && product.productImages.length > 0) {
-    return this.sanitizer.bypassSecurityTrustResourceUrl(
-      'data:image/jpeg;base64,' + product.productImages[0].images
-    );
+  // Option 1: Convert Node.js Buffer into Base64
+  const buffer = image.images;
+
+  if (
+    buffer?.type === 'Buffer' &&
+    Array.isArray(buffer.data) &&
+    buffer.data.length > 0
+  ) {
+    let binary = '';
+    const bytes = buffer.data;
+    const chunkSize = 8192;
+
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode(...bytes.slice(i, i + chunkSize));
+    }
+
+    return `data:image/jpeg;base64,${btoa(binary)}`;
   }
-  return '../../assets/Images/No-Image.png'; // fallback image
+
+  // Option 2: Already Base64 string
+  if (typeof buffer === 'string' && buffer.length > 0) {
+    return `data:image/jpeg;base64,${buffer}`;
+  }
+
+  // Option 3: Use image URL
+  if (image.imageUrl) {
+    return `http://localhost:5000${image.imageUrl}`;
+  }
+
+  return '../../assets/Images/No-Image.png';
 }
+
 
   
   // Convert byte array to base64 string
@@ -91,38 +116,29 @@ getFirstImage(product: any) {
     }
     return `data:image/jpeg;base64,${btoa(binary)}`;
   }
-  
 
-  private fetchProducts(categoryTypeId: number): void {
-    this.productService.getProductsByCategoryTypeId(categoryTypeId).subscribe(
-      (response) => {
-        this.products = response || []; 
-        this.noProducts = response.noProducts || this.products.length === 0;
-        console.log('Products fetched by category:', this.products);
-
-        this.products.forEach((product) => {
-          if (product.productImages && product.productImages.length > 0) {
-            const firstImage = product.productImages[0];
-            if (firstImage.images && firstImage.images.data) {
-              product.displayImage = this.arrayBufferToBase64(firstImage.images.data);
-            } else if (firstImage.imageUrl) {
-              product.displayImage = firstImage.imageUrl; // Use the URL if available
-            } else {
-              product.displayImage = '../../assets/Images/No-Image.png'; 
-            }
-          } else {
-            product.displayImage = '../../assets/Images/No-Image.png'; // Default Image
-          }
-        });
   
-        this.selectedImage = this.products.length > 0 ? this.products[0].displayImage : this.mainImage;
-      },
-      (error) => {
-        console.error('Error fetching products by category:', error);
-        this.noProducts = true; 
-      }
-    );
-  }
+private fetchProducts(categoryTypeId: number): void {
+  this.productService.getProductsByCategoryTypeId(categoryTypeId).subscribe({
+    next: (response) => {
+      console.log('Products by Category API Response:', response);
+
+      this.products = response?.data ?? response ?? [];
+      this.noProducts = this.products.length === 0;
+
+      this.products.forEach((product) => {
+        product.displayImage = this.getFirstImage(product);
+      });
+
+      console.log('Filtered Products with Images:', this.products);
+    },
+    error: (error) => {
+      console.error('Error fetching products by category:', error);
+      this.noProducts = true;
+    }
+  });
+}
+
   
   goToDetails(productCode: string, productName: string) {
     const encryptedCode = this.encryptProductCode(productCode);
@@ -135,42 +151,31 @@ getFirstImage(product: any) {
 
 
   addToCart(productId: string) {
-    const guestUserId = sessionStorage.getItem('guestUserId');
-  console.log(productId,guestUserId+"dur");
-  
-    if (!guestUserId) {
-      console.log("Please refresh your screen: guestUserId is missing");
-      return;
-    }
-  
-    // Update the BehaviorSubject with the current product ID
-    // this.cartService.productId.next(productId);
-    // sessionStorage.setItem('productId', productId.toString());
-  
-    // Now pass the value directly to the service
-    this.cartService.addToCart(productId, guestUserId).subscribe({
-      next: (response) => {
-        if (response.itemAddedSuccess) {
-          this.toastr.success('Item added successfully');
-          this.fetchAllProducts();
-          this.cartService.updateCartCountFromServer(guestUserId); 
-        } else if (response.itemAlreadyExist) {
-          this.toastr.warning('Product already in cart.');
-        } else if (response.itemAlreadySaved) {
-          this.toastr.info('Product already saved for later.');
-        } else {
-          this.toastr.error('Error adding to cart.');
-        }
-      },
-      error: (err) => {
-        this.toastr.error('Something went wrong.');
-      }
-    });
-    
+  const guestUserId = sessionStorage.getItem('guestUserId');
+
+  if (!guestUserId) {
+    console.log('guestUserId is missing');
+    return;
   }
 
-
-  
-
-  
+  this.cartService.addToCart(productId, guestUserId).subscribe({
+    next: (response) => {
+      if (response.itemAddedSuccess) {
+        this.toastr.success('Item added successfully');
+        this.fetchAllProducts();
+        this.cartService.updateCartCountFromServer(guestUserId);
+      } else if (response.itemAlreadyExist) {
+        this.toastr.warning('Product already in cart.');
+      } else if (response.itemAlreadySaved) {
+        this.toastr.info('Product already saved for later.');
+      } else {
+        this.toastr.error('Error adding to cart.');
+      }
+    },
+    error: (err) => {
+      console.error('Add to cart error:', err);
+      this.toastr.error('Something went wrong.');
+    }
+  });
+} 
 }

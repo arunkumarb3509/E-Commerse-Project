@@ -211,16 +211,18 @@ export class MainCategoriesComponent implements OnInit {
 
   loadMainCategories(): void {
     this.spinner.show();
-    this.categoryService.getMainCategories().subscribe(
-      (categories) => {
+    this.categoryService.getMainCategories().subscribe({
+      next: (response) => {
         this.spinner.hide();
-        this.main_category = categories;
+        console.log('Main Categories API Response (reload):', response);
+        // response is { data, total, limit, offset }
+        // main_category is used only as a trigger/placeholder here; list is managed by mainCategoryList subject
       },
-      (error) => {
+      error: (error) => {
         this.spinner.hide();
-        console.error('Error fetching categories', error);
+        console.error('Error fetching main categories:', error);
       }
-    );
+    });
   }
 }
 

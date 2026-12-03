@@ -110,7 +110,7 @@
       <!-- Buttons -->
       <div class="buttons-alt">
         <button class="add-to-cart-alt" [disabled]="selectedProduct.addedToCart"
-          (click)="addToCart(selectedProduct._id);$event.stopPropagation()">
+          (click)="addToCart(selectedProduct.productId);$event.stopPropagation()">
           {{ selectedProduct.addedToCart ? 'Go to Cart' : 'Add to Cart' }}
         </button>
 

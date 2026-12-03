@@ -13,10 +13,11 @@
         <!-- Product Image  [src]="getFirstImage(product)"-->
         <!-- <img class="card-img-top img-fluid" [src]="product.displayImage" [alt]="product.productName"> -->
          <!-- <div *ngFor="let img of product.productImages"> -->
- <img 
+<img
   class="card-img-top img-fluid"
-  [src]="getFirstImage(product)" 
-  [alt]="product.productName" 
+  [src]="product.displayImage || getFirstImage(product)"
+  [alt]="product.productName"
+  (error)="product.displayImage = '../../assets/Images/No-Image.png'"
 />
 
 <!-- </div> -->
@@ -64,8 +65,8 @@
             <div *ngIf="product.addedToCart" class="text-success me-3">
               <i class="bi bi-check-circle-fill"></i> Added to Cart
             </div>
-            <!-- <i class="bi bi-cart-plus action-icon" (click)="addToCart(product); $event.stopPropagation()"></i> -->
-            <i class="bi bi-cart-plus action-icon" (click)="addToCart(product._id);$event.stopPropagation()"></i>
+            <i class="bi bi-cart-plus action-icon" (click)="addToCart(product.productId); $event.stopPropagation()"></i>
+            <!-- <i class="bi bi-cart-plus action-icon" (click)="addToCart(product._id);$event.stopPropagation()"></i> -->
 
           </div>
 

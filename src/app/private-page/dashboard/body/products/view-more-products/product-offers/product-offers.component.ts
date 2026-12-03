@@ -87,31 +87,35 @@ export class ProductOffersComponent implements OnInit {
 
 
   loadProductById(): void {
-    this.spinner.show();
     this.productService.productId.subscribe({
-     next: (product) => {
-      this.spinner.hide();
-        this.id=product;
-        }
-      });
- 
+      next: (product) => {
+        this.id = Number(product) || 0;
+      }
+    });
+
+    if (!this.id || this.id <= 0) {
+      return;
+    }
+
+    this.spinner.show();
     // Fetch product details by ID
-    this.productService.getProductById(this.id).subscribe(
-      (product) => {
+    this.productService.getProductById(this.id).subscribe({
+      next: (product) => {
         this.spinner.hide();
-        this.selectedProduct = product;
-        if (product.noImagesFound) {
-          this.noImagesFound=false;
+        this.selectedProduct = product.data;
+        console.log('Product for Offer API Response:', product);
+        if (product.data.productImages && product.data.productImages.length > 0) {
+          this.noImagesFound = false;
         } else {
-          this.noImagesFound=true;
+          this.noImagesFound = true;
         }
-    },
-      (error) => {
+      },
+      error: (error) => {
         this.spinner.hide();
         console.error('Error fetching product:', error);
       }
-    );
-   }
+    });
+  }
 
 
   calculateDiscountPrice(percentage: number): void {
@@ -128,66 +132,44 @@ export class ProductOffersComponent implements OnInit {
   submitProductOffer(): void {
     this.spinner.show();
     if (this.productOfferForm.valid) {
-      this.spinner.show();
       const offerData = this.productOfferForm.value;
       console.log('Offer Data:', offerData);
 
-      // this.productOffers.product_id = this.selectedProduct.productId;
-      this.productOffers.product_id = this.selectedProduct._id;
+      this.productOffers.product_id = this.selectedProduct?.productId || this.id;
       this.productOffers.offer_name = this.productOfferForm.value.offerName;
       this.productOffers.description = this.productOfferForm.value.description;
       this.productOffers.discount_percentage = this.productOfferForm.value.discountPercentage;
       this.productOffers.discount_price = this.productOfferForm.value.discountPrice;
       this.productOffers.start_date = this.productOfferForm.value.startDate;
       this.productOffers.end_date = this.productOfferForm.value.endDate;
-     
-    this.productService.createProductOffer(this.productOffers).subscribe(
-      // (response) => {
-      //   if (response.message === "Product offer created successfully.") {
-      //     this.toastr.success("Product offer submitted successfully!", "Success");
-      //     this.productOfferForm.reset();
-      //   } 
-      //   else if (response.errorType === "productExists") {
-      //     this.toastr.error("A product offer already exists for this product.", "Error");
-      //   } 
-      //   else if (response.errorType === "serverError") {
-      //     this.toastr.error("An error occurred on the server. Please try again later.", "Error");
-      //   } 
-      //   else {
-      //     this.toastr.error("Failed to add product offer. Please try again.", "Error");
-      //   }
-      // },
-      // (error) => {
-      //   this.toastr.error('An error occurred. Please try again later.', 'Error');
-      // }
 
-      (response: any) => {
-        this.spinner.hide();
-        if (response.message === "Product offer created successfully.") {
-          this.toastr.success("Product offer submitted successfully!");
-          this.productOfferForm.reset();
-        } 
-      },
-      (error: any) => {
-        this.spinner.hide();
-        if (error.error && error.error.errorType === "productExists") {
-          this.toastr.error("A product offer already exists for this product.");
-        } 
-        else if (error.error && error.error.errorType === "validationError") {
-          this.toastr.error("Required fields are missing or invalid.");
-        } 
-        else if (error.error && error.error.errorType === "serverError") {
-          this.toastr.error("An error occurred on the server. Please try again later.");
-        } 
-        else {
-          this.toastr.error("Failed to add product offer. Please try again.");
+      this.productService.createProductOffer(this.productOffers).subscribe({
+        next: (response: any) => {
+          this.spinner.hide();
+          console.log('Create Product Offer Response:', response);
+          if (response.message === 'Product offer created successfully.') {
+            this.toastr.success('Product offer submitted successfully!');
+            this.productOfferForm.reset();
+          }
+        },
+        error: (error: any) => {
+          this.spinner.hide();
+          console.error('Error creating product offer:', error);
+          if (error.error && error.error.errorType === 'productExists') {
+            this.toastr.error('A product offer already exists for this product.');
+          } else if (error.error && error.error.errorType === 'validationError') {
+            this.toastr.error('Required fields are missing or invalid.');
+          } else if (error.error && error.error.errorType === 'serverError') {
+            this.toastr.error('An error occurred on the server. Please try again later.');
+          } else {
+            this.toastr.error('Failed to add product offer. Please try again.');
+          }
         }
-      }
-    );
-  // } else {
-  //   this.productOfferForm.markAllAsTouched(); 
-  //   this.toastr.error('Please fill all required fields correctly.', 'Error');
-  // }
-   }
-}
+      });
+    } else {
+      this.spinner.hide();
+      this.productOfferForm.markAllAsTouched();
+      this.toastr.error('Please fill all required fields correctly.');
+    }
+  }
 }

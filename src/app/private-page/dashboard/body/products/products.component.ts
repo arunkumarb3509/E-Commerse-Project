@@ -405,9 +405,10 @@ export class ProductsComponent implements OnInit {
       }, {} as { [key: string]: number });
   
       // Call the product service to save the product
-      this.productService.addProduct(this.product).subscribe(
-        (response) => {
+      this.productService.addProduct(this.product).subscribe({
+        next: (response) => {
           this.spinner.hide();
+          console.log('Add Product Response:', response);
           if (response.message === 'Product added successfully') {
             this.toastr.success('Product details submitted successfully!');
             this.productForm.reset();
@@ -416,11 +417,12 @@ export class ProductsComponent implements OnInit {
             this.toastr.error('Failed to add product. Please try again.');
           }
         },
-        (error) => {
+        error: (error) => {
           this.spinner.hide();
+          console.error('Error adding product:', error);
           this.toastr.error('An error occurred. Please try again later.');
         }
-      );
+      });
     } else {
       this.spinner.hide();
       this.productForm.markAllAsTouched(); 

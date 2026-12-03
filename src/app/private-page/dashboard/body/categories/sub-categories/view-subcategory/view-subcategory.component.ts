@@ -115,45 +115,37 @@ loadCategoryTypes(): void {
   
   loadSubCategories(): void {
     this.spinner.show();
-    // Retrieve the category ID from the route parameters
-    const categoryId = this.route.snapshot.paramMap.get('id');
-   
-   // Confirm categoryId is being captured correctly
+    // Retrieve the category ID from the BehaviorSubject
     this.categoryService.subCategoryId.subscribe({
-     next: (category) => {
+      next: (category) => {
+        this.id = category;
+      }
+    });
+
+    if (!this.id) {
       this.spinner.hide();
-        this.id=category;
-        }
-      });
+      return;
+    }
 
-    
-      this.categoryService.getSubCategoryById(this.id).subscribe(
-        (category) => {
-          this.spinner.hide();
-          this.selectedCategory = category;
-  // alert("catuu"+JSON.stringify(this.selectedCategory))
-          this.editSubCategoryForm.patchValue({
-            // categoryName: category.categoryId.categoryName,
-            // categoryName:category.categoryId?._id || category.categoryId,
-            categoryName: category.categoryId?.categoryName || category.categoryId?._id,
+    this.categoryService.getSubCategoryById(this.id).subscribe({
+      next: (category) => {
+        this.spinner.hide();
+        this.selectedCategory = category;
+        console.log('SubCategory by ID API Response:', category);
 
-            subcategoryName: category.subCategoryName,
-            description: category.description,
-            categoryType: category.categoryType,
-            // categoryId: category.categoryId,
-            // subcategoryName: category.subCategoryName,
-            // description: category.description,
-            // categoryType: category.categoryTypeId
-          });
+        this.editSubCategoryForm.patchValue({
+          // categoryName stores the main category ID for the dropdown
+          categoryName: category.mainCategory ? category.mainCategory.categoryId : '',
+          subcategoryName: category.subCategoryName,
+          description: category.description,
+          categoryType: category.categoryTypeId,
         });
-    
-        // Fetch main categories list for the dropdown
-        this.categoryService.getMainCategories().subscribe((categories) => {
-          this.spinner.hide();
-          this.mainCategories = categories;
-        },
-      
-      );
+      },
+      error: (error) => {
+        this.spinner.hide();
+        console.error('Error fetching subcategory:', error);
+      }
+    });
   }
   
 
@@ -170,56 +162,41 @@ loadCategoryTypes(): void {
   onSubmit(): void {
     this.spinner.show();
     if (this.editSubCategoryForm.valid) {
-      console.log("Form is valid. ID: " + this.id);
-      this.spinner.show();
-     
-        // Convert the categoryName to integer
-        // const categoryName = parseInt(this.editSubCategoryForm.value.categoryName, 10);
-  
-        // const updatedData = {
-        //   categoryId: this.editSubCategoryForm.value.categoryId,
-        //   categoryName: this.editSubCategoryForm.value.categoryName,
-        //   subcategoryName: this.editSubCategoryForm.value.subcategoryName,
-        //   description: this.editSubCategoryForm.value.description,
-        //   mainCategoryId: this.editSubCategoryForm.value._id,
-        //   categoryType: this.editSubCategoryForm.value.categoryType,
-        //   image: this.editSubCategoryForm.value.image,
-         
-        // };
-        const formValue = this.editSubCategoryForm.value;
+      console.log('Form is valid. ID: ' + this.id);
+      const formValue = this.editSubCategoryForm.value;
 
-        const updatedData = {
-          categoryId: {
-            _id: formValue.categoryName   // 🔥 MAIN CATEGORY ID
-          },
-          subCategoryName: formValue.subcategoryName,
-          description: formValue.description,
-          categoryType: formValue.categoryType,
-          image: formValue.image
-        };
-    console.log("new up"+ JSON.stringify(updatedData));
-  
-        // Call the service to update the subcategory command this.id
-        this.categoryService.updateSubCategory(this.selectedCategory._id, updatedData).subscribe(
-          (response) => {
-            this.spinner.hide();
-            if (response.updatedSubCategory) {
-              this.editSubCategoryForm.reset();
-              this.router.navigate(['/fashionflair/dashboard/sub-categories']);
-              this.toastr.success('Subcategory updated successfully');
-             
+      // Backend updateSubCategoryById expects: { name, description, mainCategoryId }
+      const updatedData = {
+        name: formValue.subcategoryName,
+        description: formValue.description,
+        mainCategoryId: formValue.categoryName,  // categoryName field holds the main category ID
+      };
 
-            } else {
-              this.toastr.error('Error updating subcategory');
-            }
-          },
-          (error) => {
-            this.spinner.hide();
-            console.error('Error updating subcategory', error);
-            this.toastr.error('Server error. Please try again later.');
+      console.log('Update SubCategory Payload:', JSON.stringify(updatedData));
+
+      // Call the service to update the subcategory
+      this.categoryService.updateSubCategory(this.selectedCategory.subCategoryId, updatedData).subscribe({
+        next: (response) => {
+          this.spinner.hide();
+          console.log('Update SubCategory Response:', response);
+          if (response.updatedSubCategory) {
+            this.editSubCategoryForm.reset();
+            this.router.navigate(['/fashionflair/dashboard/sub-categories']);
+            this.toastr.success('Subcategory updated successfully');
+          } else {
+            this.toastr.error('Error updating subcategory');
           }
-        );
-    
+        },
+        error: (error) => {
+          this.spinner.hide();
+          console.error('Error updating subcategory:', error);
+          this.toastr.error('Server error. Please try again later.');
+        }
+      });
+    } else {
+      this.spinner.hide();
+      this.editSubCategoryForm.markAllAsTouched();
+      this.toastr.error('Please fill all required fields correctly.');
     }
   }
   

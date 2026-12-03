@@ -12,42 +12,45 @@
 
   <div class="product-container-alt" *ngIf="selectedProduct">
     <!-- Product Images Section -->
-    <div class="product-images-alt">
-      <div class="main-image-container-alt">
-        <img
-          [src]="mainImage"
-          alt="Main Product Image"
-          class="main-image-alt"
-        />
-      </div>
-      <div
-        class="thumbnail-container-alt"
-        *ngIf="!noImagesFound; else noImageTemplate"
-      >
-        <img
-          *ngFor="let image of selectedProduct.productImages"
-          [src]="'data:image/png;base64,' + image.images"
-          [class.selected]="
-            'data:image/png;base64,' + image.images === selectedImage
-          "
-          alt="Thumbnail"
-          class="thumbnail-alt"
-          (click)="changeMainImage('data:image/png;base64,' + image.images)"
-        />
-      </div>
+    
+<div class="product-images-alt">
 
-      <!-- Add New Image Icon -->
-      <div
-        class="add-image-alt"
-        routerLink="/fashionflair/dashboard/products/create-product-images"
-      >
-        <i class="fa fa-plus-circle add-offer-icon"></i> Add Image
-      </div>
+  <div class="main-image-container-alt">
+    <img
+      [src]="mainImage"
+      alt="Main Product Image"
+      class="main-image-alt"
+    />
+  </div>
 
-      <ng-template #noImageTemplate>
-        <p class="text-danger">No images available for this product.</p>
-      </ng-template>
-    </div>
+  <div
+    class="thumbnail-container-alt"
+    *ngIf="getProductImages.length > 0; else noImageTemplate"
+  >
+    <img
+      *ngFor="let image of getProductImages"
+      [src]="getImageSource(image)"
+      [class.selected]="getImageSource(image) === selectedImage"
+      alt="Product Thumbnail"
+      class="thumbnail-alt"
+      (click)="changeMainImage(getImageSource(image))"
+    />
+  </div>
+
+  <ng-template #noImageTemplate>
+    <p class="text-danger">No images available for this product.</p>
+  </ng-template>
+
+  <div
+    class="add-image-alt"
+    routerLink="/fashionflair/dashboard/products/create-product-images"
+  >
+    <i class="fa fa-plus-circle add-offer-icon"></i>
+    Add Image
+  </div>
+
+</div>
+
 
     <!-- Product Details Section -->
     <div class="product-details-alt">
@@ -83,17 +86,15 @@
                 <h5 class="card-title"><strong>Shipping Details</strong></h5>
                 <p class="card-text">
                   <strong>Shipping Class:</strong>
-                  {{ selectedProduct.shippingInformation.shippingClass }}
+                  {{ selectedProduct.shippingInformation[0]?.shippingClass || 'N/A' }}
                 </p>
                 <p class="card-text">
                   <strong>Dimensions:</strong>
-                  {{ selectedProduct.shippingInformation.dimensions }}
+                  {{ selectedProduct.shippingInformation[0]?.dimensions || 'N/A' }}
                 </p>
                 <p class="card-text">
                   <strong>Weight:</strong>
-                  {{
-                    selectedProduct.shippingInformation.weight.$numberDecimal
-                  }}
+                  {{ selectedProduct.shippingInformation[0]?.weight ?? 'N/A' }}
                 </p>
               </div>
             </div>
@@ -106,15 +107,15 @@
                 <h5 class="card-title"><strong>SEO Information</strong></h5>
                 <p class="card-text">
                   <strong>Meta Title:</strong>
-                  {{ selectedProduct.seoInformation.metaTitle }}
+                  {{ selectedProduct.seoInformation[0]?.metaTitle || 'N/A' }}
                 </p>
                 <p class="card-text">
                   <strong>Keywords:</strong>
-                  {{ selectedProduct.seoInformation.keywords }}
+                  {{ selectedProduct.seoInformation[0]?.keywords || 'N/A' }}
                 </p>
                 <p class="card-text">
                   <strong>Meta Description:</strong>
-                  {{ selectedProduct.seoInformation.metaDescription }}
+                  {{ selectedProduct.seoInformation[0]?.metaDescription || 'N/A' }}
                 </p>
               </div>
             </div>
@@ -197,12 +198,12 @@
 
         <p class="card-text mb-1">
           <strong>Offer Name:</strong>
-          {{ selectedProductOffer.productOffer.offerName }}
+          {{ selectedProductOffer.productOffer.offerName || 'N/A'}}
         </p>
 
         <p class="card-text mb-1">
           <strong>Description:</strong>
-          {{ selectedProductOffer.productOffer.description }}
+          {{ selectedProductOffer.productOffer.description|| 'N/A' }}
         </p>
 
         <p class="card-text mb-1">
@@ -212,7 +213,7 @@
 
         <p class="card-text mb-0">
           <strong>Discount Price:</strong>
-          ${{ selectedProductOffer.productOffer.discountPrice }}
+          ${{ selectedProductOffer.productOffer.discountPrice|| 'N/A' }}
         </p>
       </div>
 
@@ -235,7 +236,7 @@
         'bg-danger': selectedProductOffer.status.includes('ago')
       }"
     >
-      {{ selectedProductOffer.status }}
+      {{ selectedProductOffer.status|| 'N/A' }}
     </span>
 
   </div>
@@ -254,19 +255,19 @@
                 <!-- <p class="card-text"><strong>Subcategory:</strong> {{ selectedProduct.subcategory.subCategoryName }}</p> -->
                 <p class="card-text">
                   <strong>Category Type:</strong>
-                  {{ selectedProduct.categoryType.typeName }}
+                  {{ selectedProduct.categoryType?.typeName || 'N/A' }}
                 </p>
                 <p class="card-text">
                   <strong>Material Type:</strong>
-                  {{ selectedProduct.materialType }}
+                  {{ selectedProduct.materialType || 'N/A' }}
                 </p>
                 <p class="card-text">
                   <strong>Return Policy:</strong>
-                  {{ selectedProduct.seoInformation.returnPolicy }}
+                  {{ selectedProduct.seoInformation.returnPolicy || 'N/A' }}
                 </p>
                 <p class="card-text">
                   <strong>Care Instructions:</strong>
-                  {{ selectedProduct.seoInformation.careInstructions }}
+                  {{ selectedProduct.seoInformation.careInstructions || 'N/A' }}
                 </p>
               </div>
             </div>

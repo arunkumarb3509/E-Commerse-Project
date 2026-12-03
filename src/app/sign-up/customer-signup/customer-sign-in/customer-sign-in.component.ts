@@ -355,11 +355,11 @@ onKeyDown(event: KeyboardEvent, index: number): void {
         this.afterOtpVerified = true;
         this.otpExpiredMessage = false;
         this.toastr.success('OTP verified successfully');
-
+        
         // Save user info
-        localStorage.setItem('jwt', response.token);
-        localStorage.setItem('UserType', response.user.customerType);
-        localStorage.setItem('userId', response.user.userId);
+        localStorage.setItem('jwt', response?.token);
+        localStorage.setItem('UserType', response?.user?.customerType);
+        localStorage.setItem('userId', response?.user?.id);
 
         // Redirect after a short delay
         setTimeout(() => {
