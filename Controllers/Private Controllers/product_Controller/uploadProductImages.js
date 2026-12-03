@@ -1,26 +1,37 @@
 const { PrismaClient } = require('@prisma/client');
 const fs = require('fs');
 const path = require('path');
-const { v4: uuidv4 } = require('uuid');
 const prisma = new PrismaClient();
 
 const uploadProductImage = async (req, res) => {
   try {
-    const productId = Array.isArray(req.body.productId) ? req.body.productId[0] : req.body.productId;
-    const userId = Array.isArray(req.body.userId) ? req.body.userId[0] : req.body.userId;
+    const rawProductId = Array.isArray(req.body.productId) ? req.body.productId[0] : req.body.productId;
+    const parsedProductId = parseInt(rawProductId, 10);
+    const sellerId = req.userId;
     const titles = req.body;
-    
-    
 
-    if (!productId) {
-      return res.status(400).json({ message: 'Product ID is required' });
+    if (!Number.isInteger(parsedProductId) || parsedProductId <= 0) {
+      return res.status(400).json({ message: 'Valid Product ID is required' });
+    }
+
+    const product = await prisma.product.findUnique({
+      where: { productId: parsedProductId },
+      select: { productId: true, sellerId: true },
+    });
+
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+
+    if (product.sellerId !== sellerId) {
+      return res.status(403).json({ message: 'Access denied. You do not own this product.' });
     }
 
     if (!req.files || Object.keys(req.files).length === 0) {
       return res.status(400).json({ message: 'No image files provided' });
     }
 
-    const productDirectoryPath = path.join(__dirname, '../../../assets/Product Image', productId);
+    const productDirectoryPath = path.join(__dirname, '../../../assets/Product Image', String(parsedProductId));
 
     if (!fs.existsSync(productDirectoryPath)) {
       fs.mkdirSync(productDirectoryPath, { recursive: true });
@@ -33,25 +44,24 @@ const uploadProductImage = async (req, res) => {
       const titleKey = `Image_Title${i}`;
 
       if (req.files[fileKey]) {
-        const file = req.files[fileKey][0]; // Handle file array properly
-        const fileExtension = path.extname(file.originalname);
-        const fileName = `${uuidv4()}${fileExtension}`;
-        const filePath = path.join(productDirectoryPath, file.originalname);
+        const file = req.files[fileKey][0];
+        const safeName = path.basename(file.originalname);
+        const filePath = path.join(productDirectoryPath, safeName);
 
         fs.writeFileSync(filePath, file.buffer);
 
-        const imageUrl = `/assets/Product Image/${productId}/${file.originalname}`;
-        const imageTitle = titles[titleKey] || file.originalname;
+        const imageUrl = `/assets/Product Image/${parsedProductId}/${safeName}`;
+        const imageTitle = titles[titleKey] || safeName;
 
         const productImage = await prisma.productImage.create({
           data: {
-            productId: parseInt(productId, 10),
-            imageName: file.originalname,
+            productId: parsedProductId,
+            imageName: safeName,
             imageTitle,
             images: file.buffer,
             imageUrl,
-            createdBy: parseInt(userId, 10),
-            modifiedBy: parseInt(userId, 10),
+            createdBy: sellerId,
+            modifiedBy: sellerId,
           },
         });
 
@@ -71,29 +81,40 @@ const uploadProductImage = async (req, res) => {
 
 const getProductImageById = async (req, res) => {
   try {
-    const { id: productId } = req.params;
+    const parsedProductId = parseInt(req.params.id, 10);
 
-    if (!productId) {
-      return res.status(400).json({ message: 'Product ID is required' });
+    if (!Number.isInteger(parsedProductId) || parsedProductId <= 0) {
+      return res.status(400).json({ message: 'Valid Product ID is required' });
+    }
+
+    const product = await prisma.product.findUnique({
+      where: { productId: parsedProductId },
+      select: { productId: true, sellerId: true },
+    });
+
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+
+    if (product.sellerId !== req.userId) {
+      return res.status(403).json({ message: 'Access denied. You do not own this product.' });
     }
 
     const productImages = await prisma.productImage.findMany({
-      where: { productId: parseInt(productId, 10) },
+      where: { productId: parsedProductId },
     });
 
-    if (!productImages || productImages.length === 0) {
-      return res.status(404).json({ message: 'No images found for the given product ID', noImagesFound: true });
-    }
-
-    // Convert binary `images` to Base64 format
     const productImagesWithBase64 = productImages.map((image) => ({
       ...image,
-      images: image.images ? Buffer.from(image.images).toString('base64') : null, // Proper conversion
+      images: image.images ? Buffer.from(image.images).toString('base64') : null,
     }));
 
     res.status(200).json({
-      message: 'Product images retrieved successfully',
+      message: productImages.length > 0
+        ? 'Product images retrieved successfully'
+        : 'No images found for the given product ID',
       productImages: productImagesWithBase64,
+      noImagesFound: productImages.length === 0,
     });
   } catch (error) {
     console.error('Error retrieving product images:', error);
@@ -101,7 +122,7 @@ const getProductImageById = async (req, res) => {
   }
 };
 
-module.exports = { 
+module.exports = {
   uploadProductImage,
-  getProductImageById
+  getProductImageById,
 };

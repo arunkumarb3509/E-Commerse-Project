@@ -52,6 +52,10 @@ model UserRegistration {
   AddToCart       AddToCart[]
   CustomerAddress CustomerAddress[]
   Order           Order[]
+  mainCategories  MainCategory[]    @relation("SellerMainCategories")
+  subCategories   SubCategory[]     @relation("SellerSubCategories")
+  products        Product[]         @relation("SellerProducts")
+  businessProfile BusinessProfile?  @relation("SellerBusinessProfile")
 
   @@map("user_registration")
 }
@@ -96,6 +100,7 @@ model UserRole {
 // business profile
 model BusinessProfile {
   id               Int       @id @default(autoincrement())
+  sellerId         Int?      @unique @map("seller_id")
   companyName      String    @map("company_name") @db.VarChar(100)
   companyOwnerName String    @map("companyowner_name") @db.VarChar(100)
   email            String    @unique @db.VarChar(100)
@@ -110,24 +115,31 @@ model BusinessProfile {
   createdAt        DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
   updatedAt        DateTime? @default(now()) @map("updated_at") @db.Timestamp(6)
 
+  seller UserRegistration? @relation("SellerBusinessProfile", fields: [sellerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
   @@map("business_profile")
 }
 
 model MainCategory {
   categoryId   Int       @id @default(autoincrement()) @map("category_id")
-  categoryName String    @unique @map("category_name") @db.VarChar(100)
+  sellerId     Int?      @map("seller_id")
+  categoryName String    @map("category_name") @db.VarChar(100)
   description  String?   @map("category_description")
   createdAt    DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
   updatedAt    DateTime? @default(now()) @updatedAt @map("updated_at") @db.Timestamp(6)
 
-  subCategories SubCategory[] @relation("MainCategoryToSubCategory")
-  Product       Product[]     @relation("ProductMainCategory")
+  seller        UserRegistration? @relation("SellerMainCategories", fields: [sellerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  subCategories SubCategory[]     @relation("MainCategoryToSubCategory")
+  Product       Product[]         @relation("ProductMainCategory")
 
+  @@unique([sellerId, categoryName], map: "main_categories_seller_id_category_name_key")
+  @@index([sellerId], map: "main_categories_seller_id_idx")
   @@map("main_categories")
 }
 
 model SubCategory {
   subCategoryId   Int       @id @default(autoincrement()) @map("subcategory_id")
+  sellerId        Int?      @map("seller_id")
   categoryId      Int       @map("category_id")
   categoryTypeId  Int       @map("category_type_id")
   subCategoryName String    @map("subcategory_name") @db.VarChar(100)
@@ -137,10 +149,13 @@ model SubCategory {
   updatedAt       DateTime? @default(now()) @updatedAt @map("updated_at") @db.Timestamp(6)
 
   // Relations
-  mainCategory MainCategory @relation("MainCategoryToSubCategory", fields: [categoryId], references: [categoryId], onDelete: Cascade, onUpdate: NoAction)
-  categoryType CategoryType @relation("CategoryTypeToSubCategory", fields: [categoryTypeId], references: [categoryTypeId], onDelete: Cascade, onUpdate: NoAction)
-  Product      Product[]    @relation("ProductSubcategory")
+  seller       UserRegistration? @relation("SellerSubCategories", fields: [sellerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  mainCategory MainCategory      @relation("MainCategoryToSubCategory", fields: [categoryId], references: [categoryId], onDelete: Cascade, onUpdate: NoAction)
+  categoryType CategoryType      @relation("CategoryTypeToSubCategory", fields: [categoryTypeId], references: [categoryTypeId], onDelete: Cascade, onUpdate: NoAction)
+  Product      Product[]         @relation("ProductSubcategory")
 
+  @@index([sellerId], map: "subcategories_seller_id_idx")
+  @@index([categoryId], map: "subcategories_category_id_idx")
   @@map("subcategories")
 }
 
@@ -156,6 +171,7 @@ model CategoryType {
 
 model Product {
   productId          Int       @id @default(autoincrement()) @map("product_id")
+  sellerId           Int?      @map("seller_id")
   categoryId         Int?      @map("category_id")
   subcategoryId      Int?      @map("subcategory_id")
   categoryTypeId     Int?      @map("category_type_id")
@@ -169,12 +185,14 @@ model Product {
   reorderLevel       Int       @map("reorder_level")
   availability       String    @map("availability") @db.VarChar(255)
   productDescription String    @map("product_description")
+  isPublished        Boolean   @default(true) @map("is_published")
   createdAt          DateTime? @default(now()) @map("created_date") @db.Timestamp(6)
   updatedAt          DateTime? @default(now()) @updatedAt @map("modified_date") @db.Timestamp(6)
   createdBy          String    @map("created_by") @db.VarChar(255)
   modifiedBy         String    @map("modified_by") @db.VarChar(255)
 
   // Relations
+  seller              UserRegistration?     @relation("SellerProducts", fields: [sellerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   subcategory         SubCategory?          @relation("ProductSubcategory", fields: [subcategoryId], references: [subCategoryId], onDelete: NoAction, onUpdate: NoAction)
   mainCategory        MainCategory?         @relation("ProductMainCategory", fields: [categoryId], references: [categoryId], onDelete: NoAction, onUpdate: NoAction)
   categoryType        CategoryType?         @relation("ProductCategoryType", fields: [categoryTypeId], references: [categoryTypeId], onDelete: NoAction, onUpdate: NoAction)
@@ -188,6 +206,8 @@ model Product {
   CustomerSavedOrder  CustomerSavedOrder[]
   OrderItem           OrderItem[]
 
+  @@index([sellerId], map: "products_seller_id_idx")
+  @@index([isPublished], map: "products_is_published_idx")
   @@map("products")
 }
 

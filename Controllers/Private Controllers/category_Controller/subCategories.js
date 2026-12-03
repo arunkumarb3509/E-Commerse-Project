@@ -2,17 +2,15 @@ const service = require('../../../Services/Private Services/category_Service/sub
 
 const subCategories = async (req, res) => {
   try {
+    const sellerId = req.userId;
     const { MainCategoryId, SubCategoryName, CategoryTypeId, Sub_Description } = req.body;
     const Image = req.file;
 
-    if (!MainCategoryId || !SubCategoryName || !CategoryTypeId) {
+    if (!MainCategoryId || !SubCategoryName || !SubCategoryName.trim() || !CategoryTypeId) {
       return res.status(400).json({ message: 'Main Category ID, Sub Category Name, and Category Type ID are required' });
     }
 
-    const mainCategory = await service.validateMainCategory(MainCategoryId);
-    if (!mainCategory) {
-      return res.status(404).json({ message: 'Main Category not found' });
-    }
+    const mainCategory = await service.validateMainCategory(MainCategoryId, sellerId);
 
     const categoryTypeExists = await service.validateCategoryType(CategoryTypeId);
     if (!categoryTypeExists) {
@@ -26,7 +24,8 @@ const subCategories = async (req, res) => {
     }
 
     const newSubCategory = await service.createSubCategory({
-      subCategoryName: SubCategoryName,
+      sellerId,
+      subCategoryName: SubCategoryName.trim(),
       description: Sub_Description || null,
       images: imageBuffer,
       categoryId: mainCategory.categoryId,
@@ -38,28 +37,38 @@ const subCategories = async (req, res) => {
       subCategory: newSubCategory,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Internal server error' });
+    console.error('Error creating subcategory:', error);
+    res.status(error.status || 500).json({ message: error.message || 'Internal server error' });
   }
 };
 
 const updateSubCategoryById = async (req, res) => {
   const { id } = req.params;
-  const { name, description, mainCategoryId } = req.body;
+  const { name, description, mainCategoryId, categoryTypeId } = req.body;
 
   try {
-    const parsedId = parseInt(id, 10);
+    const sellerId = req.userId;
     const parsedMainCategoryId = parseInt(mainCategoryId, 10);
 
-    if (isNaN(parsedId) || isNaN(parsedMainCategoryId)) {
-      return res.status(400).json({ error: 'ID and Main Category ID must be valid numbers' });
+    if (isNaN(parsedMainCategoryId)) {
+      return res.status(400).json({ error: 'Main Category ID must be a valid number', message: 'Main Category ID must be a valid number' });
     }
 
-    const updatedSubCategory = await service.updateSubCategory(parsedId, {
-      subCategoryName: name || undefined,
-      description: description || undefined,
+    const updateData = {
+      subCategoryName: typeof name === 'string' && name.trim() ? name.trim() : undefined,
+      description: description !== undefined ? description : undefined,
       categoryId: parsedMainCategoryId,
-    });
+    };
+
+    if (categoryTypeId !== undefined && categoryTypeId !== null && categoryTypeId !== '') {
+      const parsedTypeId = parseInt(categoryTypeId, 10);
+      if (!Number.isInteger(parsedTypeId) || parsedTypeId <= 0) {
+        return res.status(400).json({ message: 'Invalid Category Type ID' });
+      }
+      updateData.categoryTypeId = parsedTypeId;
+    }
+
+    const updatedSubCategory = await service.updateSubCategory(id, updateData, sellerId);
 
     res.status(200).json({
       message: 'Subcategory updated successfully',
@@ -67,47 +76,48 @@ const updateSubCategoryById = async (req, res) => {
     });
   } catch (err) {
     console.error('Error updating subcategory:', err);
-    res.status(500).json({ error: 'Error updating subcategory' });
+    res.status(err.status || 500).json({ error: err.message || 'Error updating subcategory', message: err.message || 'Error updating subcategory' });
   }
 };
 
 const getSubcategories = async (req, res) => {
   try {
-    const subCategories = await service.findAllSubCategories();
-
-    if (subCategories.length === 0) {
-      return res.status(404).json({ message: 'No Sub Category Records Found', noSubCategory: true });
-    }
+    const sellerId = req.userId;
+    const subCategories = await service.findAllSubCategories(sellerId);
 
     const subCategoriesWithBase64Images = subCategories.map((s) => ({
       ...s,
-      images: s.images ? s.images.toString('base64') : null,
+      mainCategoryName: s.mainCategory?.categoryName || '',
+      categoryTypeName: s.categoryType?.typeName || '',
+      images: s.images ? Buffer.from(s.images).toString('base64') : null,
     }));
 
     res.status(200).json(subCategoriesWithBase64Images);
   } catch (err) {
     console.error('Error fetching subcategories:', err);
-    res.status(500).json({ error: 'Internal server error' });
+    res.status(err.status || 500).json({ error: 'Internal server error' });
   }
 };
 
 const getSubcategoriesById = async (req, res) => {
   const { id } = req.params;
   try {
-    const parsedId = parseInt(id, 10);
-    if (isNaN(parsedId)) {
-      return res.status(400).json({ message: 'Invalid subcategory ID' });
-    }
-
-    const subCategory = await service.findSubCategoryById(parsedId);
-    if (!subCategory) {
-      return res.status(404).json({ message: 'Subcategory not found' });
-    }
-
+    const subCategory = await service.findSubCategoryById(id, req.userId);
     res.status(200).json(subCategory);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    console.error('Error fetching subcategory by ID:', err);
+    res.status(err.status || 500).json({ message: err.message || 'Internal server error' });
+  }
+};
+
+const deleteSubCategoryById = async (req, res) => {
+  const { id } = req.params;
+  try {
+    await service.deleteSubCategoryWithOwnership(id, req.userId);
+    res.status(200).json({ message: 'Subcategory deleted successfully', deletedSuccess: true });
+  } catch (err) {
+    console.error('Error deleting subcategory:', err);
+    res.status(err.status || 500).json({ message: err.message || 'Internal server error' });
   }
 };
 
@@ -115,7 +125,7 @@ const getCategoryTypes = async (req, res) => {
   try {
     const categoryTypes = await service.findAllCategoryTypes();
     if (categoryTypes.length === 0) {
-      return res.status(404).json({ message: 'No category types found', noCategoryType: true });
+      return res.status(200).json([]);
     }
 
     res.status(200).json(categoryTypes);
@@ -130,5 +140,6 @@ module.exports = {
   getSubcategoriesById,
   getSubcategories,
   updateSubCategoryById,
+  deleteSubCategoryById,
   getCategoryTypes,
 };

@@ -5,15 +5,34 @@ const fs = require('fs');
 const path = require('path');
 const { v4: uuidv4 } = require('uuid');
 
-const validateMainCategory = async (id) => {
-  return await prisma.mainCategory.findUnique({
-    where: { categoryId: parseInt(id, 10) },
+const validateMainCategory = async (id, sellerId) => {
+  const parsedId = parseInt(id, 10);
+  if (!Number.isInteger(parsedId) || parsedId <= 0) {
+    throw { status: 400, message: 'Invalid Main Category ID' };
+  }
+
+  const mainCategory = await prisma.mainCategory.findUnique({
+    where: { categoryId: parsedId },
   });
+
+  if (!mainCategory) {
+    throw { status: 404, message: 'Main Category not found' };
+  }
+
+  if (mainCategory.sellerId !== sellerId) {
+    throw { status: 403, message: 'Access denied. Main Category does not belong to your seller account.' };
+  }
+
+  return mainCategory;
 };
 
 const validateCategoryType = async (id) => {
+  const parsedId = parseInt(id, 10);
+  if (!Number.isInteger(parsedId) || parsedId <= 0) {
+    return null;
+  }
   return await prisma.categoryType.findUnique({
-    where: { categoryTypeId: parseInt(id, 10) },
+    where: { categoryTypeId: parsedId },
   });
 };
 
@@ -39,17 +58,42 @@ const createSubCategory = async (data) => {
   return await prisma.subCategory.create({ data });
 };
 
-const updateSubCategory = async (id, data) => {
+const updateSubCategory = async (id, data, sellerId) => {
+  const parsedId = parseInt(id, 10);
+  if (!Number.isInteger(parsedId) || parsedId <= 0) {
+    throw { status: 400, message: 'Invalid subcategory ID' };
+  }
+
+  const existing = await prisma.subCategory.findUnique({
+    where: { subCategoryId: parsedId },
+  });
+
+  if (!existing) {
+    throw { status: 404, message: 'Subcategory not found' };
+  }
+
+  if (existing.sellerId !== sellerId) {
+    throw { status: 403, message: 'Access denied. You do not own this subcategory.' };
+  }
+
+  if (data.categoryId !== undefined) {
+    await validateMainCategory(data.categoryId, sellerId);
+  }
+
   return await prisma.subCategory.update({
-    where: { subCategoryId: parseInt(id, 10) },
+    where: { subCategoryId: parsedId },
     data,
   });
 };
 
-const findAllSubCategories = async () => {
+const findAllSubCategories = async (sellerId) => {
   return await prisma.subCategory.findMany({
+    where: { sellerId },
     select: {
       subCategoryId: true,
+      sellerId: true,
+      categoryId: true,
+      categoryTypeId: true,
       subCategoryName: true,
       description: true,
       images: true,
@@ -57,19 +101,80 @@ const findAllSubCategories = async () => {
       updatedAt: true,
       mainCategory: {
         select: {
+          categoryId: true,
           categoryName: true,
         },
       },
+      categoryType: {
+        select: {
+          categoryTypeId: true,
+          typeName: true,
+        },
+      },
     },
+    orderBy: { createdAt: 'desc' },
   });
 };
 
-const findSubCategoryById = async (id) => {
-  return await prisma.subCategory.findUnique({
-    where: { subCategoryId: parseInt(id, 10) },
+const findSubCategoryById = async (id, sellerId) => {
+  const parsedId = parseInt(id, 10);
+  if (!Number.isInteger(parsedId) || parsedId <= 0) {
+    throw { status: 400, message: 'Invalid subcategory ID' };
+  }
+
+  const subCategory = await prisma.subCategory.findUnique({
+    where: { subCategoryId: parsedId },
     include: {
       mainCategory: true,
+      categoryType: true,
     },
+  });
+
+  if (!subCategory) {
+    throw { status: 404, message: 'Subcategory not found' };
+  }
+
+  if (subCategory.sellerId !== sellerId) {
+    throw { status: 403, message: 'Access denied. You do not own this subcategory.' };
+  }
+
+  return {
+    ...subCategory,
+    images: subCategory.images ? Buffer.from(subCategory.images).toString('base64') : null,
+  };
+};
+
+const deleteSubCategoryWithOwnership = async (id, sellerId) => {
+  const parsedId = parseInt(id, 10);
+  if (!Number.isInteger(parsedId) || parsedId <= 0) {
+    throw { status: 400, message: 'Invalid subcategory ID' };
+  }
+
+  const existing = await prisma.subCategory.findUnique({
+    where: { subCategoryId: parsedId },
+  });
+
+  if (!existing) {
+    throw { status: 404, message: 'Subcategory not found' };
+  }
+
+  if (existing.sellerId !== sellerId) {
+    throw { status: 403, message: 'Access denied. You do not own this subcategory.' };
+  }
+
+  const linkedProducts = await prisma.product.count({
+    where: { subcategoryId: parsedId },
+  });
+
+  if (linkedProducts > 0) {
+    throw {
+      status: 400,
+      message: 'Cannot delete subcategory while products are linked to it.',
+    };
+  }
+
+  return await prisma.subCategory.delete({
+    where: { subCategoryId: parsedId },
   });
 };
 
@@ -90,5 +195,6 @@ module.exports = {
   updateSubCategory,
   findAllSubCategories,
   findSubCategoryById,
+  deleteSubCategoryWithOwnership,
   findAllCategoryTypes,
 };

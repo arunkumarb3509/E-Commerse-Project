@@ -103,12 +103,15 @@ const removeSavedItemFromCart = async (req, res) => {
 
 const customerProduct = async (req, res) => {
   try {
-    const { customerId } = req.params;
-    if (!customerId) return res.status(400).json({ message: "customer ID is required." });
+    const requestedCustomerId = parseInt(req.params.customerId, 10);
+    if (!Number.isInteger(requestedCustomerId) || requestedCustomerId <= 0) {
+      return res.status(400).json({ message: "Valid customer ID is required." });
+    }
+    if (requestedCustomerId !== req.userId) {
+      return res.status(403).json({ message: "Access denied. Cannot view another customer's cart." });
+    }
 
-    const items = await getCustomerCartItemsService(customerId);
-    if (items.length === 0) return res.status(404).json({ message: "No products found for this customer.", customerIdNotMatch: true });
-
+    const items = await getCustomerCartItemsService(req.userId);
     res.status(200).json({ getAddToCartItem: items, message: 'Successfully retrieved all products for the customer.', getAllProduct: true });
   } catch (error) {
     res.status(500).json({ message: "Internal server error." });

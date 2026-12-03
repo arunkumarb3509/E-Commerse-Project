@@ -30,8 +30,8 @@ const signInSendOtpService = async (rawEmail, password) => {
 
     if (!user) {
       return {
-        status: 400,
-        data: { message: 'Invalid email', inCorrectMail: true },
+        status: 404,
+        data: { message: 'Email not found', inCorrectMail: true },
       };
     }
 
@@ -41,16 +41,16 @@ const signInSendOtpService = async (rawEmail, password) => {
     ) {
       return {
         status: 403,
-        data: { message: 'Account is inactive' },
+        data: { message: 'Account is inactive or blocked' },
       };
     }
 
     const match = await bcrypt.compare(password, user.password);
     if (!match) {
       return {
-        status: 400,
+        status: 401,
         data: {
-          message: 'Incorrect email or password',
+          message: 'Incorrect password',
           inCorrectMessage: true,
         },
       };
@@ -61,8 +61,8 @@ const signInSendOtpService = async (rawEmail, password) => {
     });
     if (!registeredUser) {
       return {
-        status: 400,
-        data: { message: 'User not found' },
+        status: 404,
+        data: { message: 'Email not found' },
       };
     }
 

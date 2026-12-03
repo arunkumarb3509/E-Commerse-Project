@@ -1,69 +1,58 @@
 const service = require('../../../Services/Private Services/category_Service/mainCategories.service');
 
-// const getMainCategories = async (req, res) => {
-//   try {
-//     const categories = await service.findAllMainCategories();
-//     if (categories.length === 0) {
-//       return res.status(404).json({ message: 'No main categories found', noMainCategory: true });
-//     }
-//     res.status(200).json(categories);
-//   } catch (err) {
-//     console.error(err);
-//     res.status(500).json({ error: 'Internal server error' });
-//   }
-// };
-
 const getMainCategories = async (req, res) => {
   try {
-    const limit = parseInt(req.query.limit) || 10;  // default 10
-    const offset = parseInt(req.query.offset) || 0;
+    const sellerId = req.userId;
+    const limit = parseInt(req.query.limit, 10) || 10;
+    const offset = parseInt(req.query.offset, 10) || 0;
 
-    const { categories, total } = await service.findAllMainCategories(limit, offset);
-
-    if (categories.length === 0) {
-      return res.status(404).json({ message: 'No main categories found', noMainCategory: true });
-    }
+    const { categories, total } = await service.findAllMainCategories(sellerId, limit, offset);
 
     res.status(200).json({
       data: categories,
       total,
       limit,
-      offset
+      offset,
+      noMainCategory: categories.length === 0,
     });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    console.error('Error fetching main categories:', err);
+    res.status(err.status || 500).json({ message: err.message || 'Internal server error' });
   }
 };
-
 
 const getMainCategoryWithDetails = async (req, res) => {
   const { id } = req.params;
   try {
-    const mainCategory = await service.findMainCategoryByIdWithDetails(id);
-    if (!mainCategory) {
-      return res.status(404).json({ message: 'Main category not found' });
-    }
+    const mainCategory = await service.findMainCategoryByIdWithDetails(id, req.userId);
     res.status(200).json(mainCategory);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    console.error('Error fetching main category details:', err);
+    res.status(err.status || 500).json({ message: err.message || 'Internal server error' });
   }
 };
 
 const mainCategories = async (req, res) => {
   const { MainCategoryName, Main_Description } = req.body;
   try {
-    const existingCategory = await service.findMainCategoryByName(MainCategoryName);
-    if (existingCategory) {
-      return res.status(400).json({ error: 'Main category name already exists' });
+    if (typeof MainCategoryName !== 'string' || !MainCategoryName.trim()) {
+      return res.status(400).json({ message: 'Main category name is required' });
     }
 
-    const newCategory = await service.createMainCategory(MainCategoryName, Main_Description);
+    const sellerId = req.userId;
+    const existingCategory = await service.findMainCategoryByNameForSeller(MainCategoryName, sellerId);
+    if (existingCategory) {
+      return res.status(400).json({ error: 'Main category name already exists', message: 'Main category name already exists' });
+    }
+
+    const newCategory = await service.createMainCategory(MainCategoryName, Main_Description, sellerId);
     res.status(201).json({ message: 'Main category successfully inserted', category: newCategory });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    console.error('Error creating main category:', err);
+    if (err.code === 'P2002') {
+      return res.status(400).json({ error: 'Main category name already exists', message: 'Main category name already exists' });
+    }
+    res.status(err.status || 500).json({ error: 'Internal server error', message: err.message || 'Internal server error' });
   }
 };
 
@@ -71,56 +60,34 @@ const updateMainCategoryById = async (req, res) => {
   const { id } = req.params;
   const { categoryName, description } = req.body;
   try {
-    const updatedCategory = await service.updateMainCategoryById(id, categoryName, description);
+    const updatedCategory = await service.updateMainCategoryById(id, categoryName, description, req.userId);
     res.status(200).json({ message: 'Main category updated successfully', updatedCategory });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Error updating main category' });
+    console.error('Error updating main category:', err);
+    res.status(err.status || 500).json({ error: err.message || 'Error updating main category', message: err.message || 'Error updating main category' });
   }
 };
 
 const deleteMainCategory = async (req, res) => {
   const { id } = req.params;
   try {
-    await service.deleteSubCategoriesByMainCategoryId(id);
-    await service.deleteMainCategoryById(id);
+    await service.deleteMainCategoryWithOwnership(id, req.userId);
     res.status(200).json({ message: 'Main category and its subcategories successfully deleted', deletedSuccess: true });
   } catch (err) {
-    console.error(err);
+    console.error('Error deleting main category:', err);
+    res.status(err.status || 500).json({ error: err.message || 'Internal server error', message: err.message || 'Internal server error' });
+  }
+};
+
+const getMainCategoryBySubCategory = async (req, res) => {
+  try {
+    const rows = await service.findPublicMainCategoryBySubCategory();
+    res.status(200).json(rows);
+  } catch (err) {
+    console.error('Error fetching public storefront categories:', err);
     res.status(500).json({ error: 'Internal server error' });
   }
 };
-
-const findMainCategoryBySubCategory = async (req, res) => {
-  try {
-    const { id } = req.params;
-
-    if (!id || isNaN(Number(id))) {
-      return res.status(400).json({
-        success: false,
-        message: 'Valid Main Category ID is required'
-      });
-    }
-
-    const result = await service.findMainCategoryBySubCategory(id);
-
-    return res.status(200).json({
-      success: true,
-      message: 'Subcategories fetched successfully',
-      data: result
-    });
-
-  } catch (error) {
-    console.error('Find Subcategory Error:', error);
-
-    return res.status(500).json({
-      success: false,
-      message: 'Failed to fetch subcategories',
-      error: error.message
-    });
-  }
-};
-
 
 module.exports = {
   getMainCategories,
@@ -128,5 +95,5 @@ module.exports = {
   getMainCategoryWithDetails,
   updateMainCategoryById,
   deleteMainCategory,
-  findMainCategoryBySubCategory
+  getMainCategoryBySubCategory,
 };
