@@ -55,6 +55,19 @@ const saveImageToFileSystem = (image) => {
 };
 
 const createSubCategory = async (data) => {
+  const existing = await prisma.subCategory.findFirst({
+    where: {
+      sellerId: data.sellerId,
+      categoryId: data.categoryId,
+      subCategoryName: {
+        equals: data.subCategoryName,
+        mode: 'insensitive',
+      },
+    },
+  });
+  if (existing) {
+    throw { status: 400, message: 'Subcategory already exists under this main category.' };
+  }
   return await prisma.subCategory.create({ data });
 };
 
@@ -86,34 +99,72 @@ const updateSubCategory = async (id, data, sellerId) => {
   });
 };
 
-const findAllSubCategories = async (sellerId) => {
-  return await prisma.subCategory.findMany({
-    where: { sellerId },
-    select: {
-      subCategoryId: true,
-      sellerId: true,
-      categoryId: true,
-      categoryTypeId: true,
-      subCategoryName: true,
-      description: true,
-      images: true,
-      createdAt: true,
-      updatedAt: true,
-      mainCategory: {
-        select: {
-          categoryId: true,
-          categoryName: true,
-        },
-      },
-      categoryType: {
-        select: {
-          categoryTypeId: true,
-          typeName: true,
-        },
+const findAllSubCategories = async (sellerId, { page, limit, search } = {}) => {
+  const hasPagination = page !== undefined || limit !== undefined;
+  const safePage = Math.max(1, parseInt(page, 10) || 1);
+  const safeLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
+  const term = (search || '').trim();
+
+  const where = {
+    sellerId,
+    ...(term
+      ? {
+          OR: [
+            { subCategoryName: { contains: term, mode: 'insensitive' } },
+            { description: { contains: term, mode: 'insensitive' } },
+            { mainCategory: { categoryName: { contains: term, mode: 'insensitive' } } },
+          ],
+        }
+      : {}),
+  };
+
+  const select = {
+    subCategoryId: true,
+    sellerId: true,
+    categoryId: true,
+    categoryTypeId: true,
+    subCategoryName: true,
+    description: true,
+    images: true,
+    createdAt: true,
+    updatedAt: true,
+    mainCategory: {
+      select: {
+        categoryId: true,
+        categoryName: true,
       },
     },
-    orderBy: { createdAt: 'desc' },
-  });
+    categoryType: {
+      select: {
+        categoryTypeId: true,
+        typeName: true,
+      },
+    },
+  };
+
+  const [rows, totalRecords] = await Promise.all([
+    prisma.subCategory.findMany({
+      where,
+      select,
+      orderBy: { createdAt: 'desc' },
+      ...(hasPagination ? { skip: (safePage - 1) * safeLimit, take: safeLimit } : {}),
+    }),
+    prisma.subCategory.count({ where }),
+  ]);
+
+  if (!hasPagination) {
+    return rows;
+  }
+
+  return {
+    rows,
+    pagination: {
+      currentPage: safePage,
+      limit: safeLimit,
+      totalRecords,
+      totalPages: Math.max(1, Math.ceil(totalRecords / safeLimit)),
+    },
+  };
 };
 
 const findSubCategoryById = async (id, sellerId) => {

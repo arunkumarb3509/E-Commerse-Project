@@ -1,6 +1,7 @@
 const {
   createProductService,
   getAllProductsService,
+  getPublicStorefrontService,
   getSellerProductsService,
   getProductByIdService,
   getProductByCodeService,
@@ -9,6 +10,7 @@ const {
   getProductsByCategoryTypeService,
   getSellerDashboardService,
   getSellerOrdersService,
+  updateSellerOrderStatusService,
 } = require('../../../Services/Private Services/product_Service/products.service');
 
 const createProduct = async (req, res) => {
@@ -21,10 +23,11 @@ const createProduct = async (req, res) => {
   }
 };
 
-// Public storefront endpoint: returns all published products across sellers
+// Public storefront endpoint: returns published products across sellers (or filtered by ?sellerId=)
 const getAllProductDetails = async (req, res) => {
   try {
-    const products = await getAllProductsService();
+    const sellerId = req.query.sellerId || null;
+    const products = await getAllProductsService(sellerId);
     res.status(200).json(products);
   } catch (error) {
     console.error('Error retrieving products:', error);
@@ -32,11 +35,28 @@ const getAllProductDetails = async (req, res) => {
   }
 };
 
+const getPublicStorefront = async (req, res) => {
+  try {
+    const storefront = await getPublicStorefrontService(req.params.sellerId);
+    res.status(200).json({ success: true, ...storefront });
+  } catch (error) {
+    res.status(error.status || 500).json({ success: false, message: error.message || 'Failed to load storefront.' });
+  }
+};
+
 // Private seller management endpoint: returns only authenticated seller's products
 const getSellerProducts = async (req, res) => {
   try {
-    const products = await getSellerProductsService(req.userId);
-    res.status(200).json(products);
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
+    const result = await getSellerProductsService(req.userId, {
+      page: req.query.page,
+      limit: req.query.limit,
+      search: req.query.search,
+    });
+    if (hasPagination) {
+      return res.status(200).json({ success: true, ...result });
+    }
+    res.status(200).json(result);
   } catch (error) {
     console.error('Error retrieving seller products:', error);
     res.status(500).json({ error: 'An error occurred while retrieving products.' });
@@ -111,17 +131,33 @@ const getSellerDashboard = async (req, res) => {
 
 const getSellerOrders = async (req, res) => {
   try {
-    const orders = await getSellerOrdersService(req.userId);
-    res.status(200).json({ success: true, data: orders });
+    const result = await getSellerOrdersService(req.userId, {
+      page: req.query.page,
+      limit: req.query.limit,
+      status: req.query.status,
+      search: req.query.search,
+    });
+    res.status(200).json({ success: true, data: result.data, pagination: result.pagination });
   } catch (error) {
     console.error('Error fetching seller orders:', error);
     res.status(500).json({ success: false, message: 'Failed to load seller orders.' });
   }
 };
 
+const updateSellerOrderStatus = async (req, res) => {
+  try {
+    const result = await updateSellerOrderStatusService(req.params.orderId, req.userId, req.body?.status);
+    res.status(200).json({ success: true, message: 'Order status updated.', ...result });
+  } catch (error) {
+    console.error('Error updating seller order status:', error);
+    res.status(error.status || 500).json({ success: false, message: error.message || 'Failed to update order status.' });
+  }
+};
+
 module.exports = {
   createProduct,
   getAllProductDetails,
+  getPublicStorefront,
   getSellerProducts,
   getProductById,
   getProductByProductCode,
@@ -130,4 +166,5 @@ module.exports = {
   getProductsByCategoryType,
   getSellerDashboard,
   getSellerOrders,
+  updateSellerOrderStatus,
 };

@@ -5,14 +5,23 @@ const getMainCategories = async (req, res) => {
     const sellerId = req.userId;
     const limit = parseInt(req.query.limit, 10) || 10;
     const offset = parseInt(req.query.offset, 10) || 0;
+    const page = req.query.page ? parseInt(req.query.page, 10) : null;
+    const search = req.query.search || '';
 
-    const { categories, total } = await service.findAllMainCategories(sellerId, limit, offset);
+    const { categories, total, pagination } = await service.findAllMainCategories(sellerId, {
+      limit,
+      offset,
+      page,
+      search,
+    });
 
     res.status(200).json({
+      success: true,
       data: categories,
       total,
       limit,
       offset,
+      pagination,
       noMainCategory: categories.length === 0,
     });
   } catch (err) {

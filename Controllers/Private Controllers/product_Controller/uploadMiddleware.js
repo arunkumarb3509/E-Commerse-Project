@@ -1,15 +1,21 @@
 const multer = require('multer');
 
+const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 
-// Configure Multer storage
-const storage = multer.memoryStorage(); // Use memoryStorage if saving files in the database
+const storage = multer.memoryStorage();
 const upload = multer({
   storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // Limit file size to 5 MB
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (ALLOWED_MIME_TYPES.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only JPG, JPEG, PNG, and WEBP image files are allowed.'));
+    }
+  },
 });
 
-// Allow multiple fields
-const uploadMiddleware = upload.fields([
+const rawUploadMiddleware = upload.fields([
   { name: 'Image1', maxCount: 1 },
   { name: 'Image2', maxCount: 1 },
   { name: 'Image3', maxCount: 1 },
@@ -17,6 +23,16 @@ const uploadMiddleware = upload.fields([
   { name: 'Image5', maxCount: 1 },
 ]);
 
+const uploadMiddleware = (req, res, next) => {
+  rawUploadMiddleware(req, res, (err) => {
+    if (err) {
+      if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(400).json({ message: 'Each image must be 5 MB or smaller.' });
+      }
+      return res.status(400).json({ message: err.message || 'Invalid file upload request.' });
+    }
+    next();
+  });
+};
+
 module.exports = uploadMiddleware;
-
-

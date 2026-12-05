@@ -1,19 +1,45 @@
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
-const findAllMainCategories = async (sellerId, limit = 10, offset = 0) => {
-  const where = { sellerId };
+const findAllMainCategories = async (sellerId, { limit = 10, offset = 0, page = null, search = '' } = {}) => {
+  const safeLimit = Math.min(1000, Math.max(1, parseInt(limit, 10) || 10));
+  const currentPage = page ? Math.max(1, parseInt(page, 10) || 1) : Math.floor((parseInt(offset, 10) || 0) / safeLimit) + 1;
+  const skip = page ? (currentPage - 1) * safeLimit : Math.max(0, parseInt(offset, 10) || 0);
+  const term = (search || '').trim();
+
+  const where = {
+    sellerId,
+    ...(term
+      ? {
+          OR: [
+            { categoryName: { contains: term, mode: 'insensitive' } },
+            { description: { contains: term, mode: 'insensitive' } },
+          ],
+        }
+      : {}),
+  };
+
   const [categories, total] = await Promise.all([
     prisma.mainCategory.findMany({
       where,
-      skip: offset,
-      take: limit,
+      skip,
+      take: safeLimit,
       orderBy: { createdAt: 'desc' },
     }),
     prisma.mainCategory.count({ where }),
   ]);
 
-  return { categories, total };
+  const totalPages = Math.max(1, Math.ceil(total / safeLimit));
+  return {
+    categories,
+    total,
+    pagination: {
+      currentPage: Math.min(currentPage, totalPages),
+      limit: safeLimit,
+      totalRecords: total,
+      totalPages,
+    },
+  };
 };
 
 const findMainCategoryByIdWithDetails = async (id, sellerId) => {

@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('path');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const cron = require('node-cron');
@@ -8,6 +9,7 @@ dotenv.config();
 
 const indexRoutes = require('./Routes/index_route');
 const { cleanupExpiredOTPs } = require('./Controllers/Public Controllers/signIn_Controller/cleanupOTP');
+const { deactivateExpiredOffers } = require('./Services/Private Services/product_Service/productOffers.service');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -19,6 +21,7 @@ app.use(cors({
   credentials: true,
   origin: ['http://localhost:3000', 'http://localhost:4200']
 }));
+app.use('/assets', express.static(path.join(__dirname, 'assets')));
 
 // Routes
 app.get('/', (req, res) => {
@@ -30,7 +33,11 @@ app.use('/api', indexRoutes);
 // Scheduled Tasks
 cron.schedule('*/5 * * * *', () => {
   cleanupExpiredOTPs();
+  deactivateExpiredOffers().catch((err) => console.error('Offer expiry cron error:', err));
 });
+
+// Deactivate any previously expired offers on startup
+deactivateExpiredOffers().catch((err) => console.error('Startup offer expiry check error:', err));
 
 // Server Listen
 app.listen(PORT,"0.0.0.0", () => {

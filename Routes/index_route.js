@@ -25,7 +25,7 @@ const loggedInCustomerController = require('../Controllers/Private Controllers/c
 const submitCustomerOrderController = require('../Controllers/Private Controllers/customerLogin_Controller/customerOrder');
 const checkoutController = require('../Controllers/Private Controllers/customerLogin_Controller/checkOut_controller');
 
-const { verifyToken, requireSeller, requireCustomer } = tokenController;
+const { verifyToken, optionalAuth, requireSeller, requireCustomer } = tokenController;
 
 const storage = multer.memoryStorage();
 const upload = multer({ storage });
@@ -50,6 +50,7 @@ router.post('/verify-otp', verifyToken);
 
 // ========== Public Storefront Routes (Multi-Seller Catalog) ==========
 router.get('/getAllProductDetails', productController.getAllProductDetails);
+router.get('/storefront/:sellerId', productController.getPublicStorefront);
 router.get('/productDetails/:productCode', productController.getProductByProductCode);
 router.get('/products/categoryType/:categoryTypeId', productController.getProductsByCategoryType);
 router.get('/getCategoryTypes', subCategoryController.getCategoryTypes);
@@ -65,6 +66,7 @@ router.post('/business-profile', verifyToken, requireSeller, businessProfileCont
 router.get('/business-profile', verifyToken, requireSeller, businessProfileController.getBusinessProfile);
 router.get('/seller/dashboard', verifyToken, requireSeller, productController.getSellerDashboard);
 router.get('/seller/orders', verifyToken, requireSeller, productController.getSellerOrders);
+router.put('/seller/orders/:orderId/status', verifyToken, requireSeller, productController.updateSellerOrderStatus);
 
 // 2. Main Categories (Seller-owned)
 router.post('/mainCategories', verifyToken, requireSeller, mainCategoryController.mainCategories);
@@ -85,21 +87,25 @@ router.delete('/deleteSubCategory/:id', verifyToken, requireSeller, subCategoryC
 router.post('/product', verifyToken, requireSeller, productController.createProduct);
 router.get('/seller/products', verifyToken, requireSeller, productController.getSellerProducts);
 router.get('/getProductById/:id', verifyToken, requireSeller, productController.getProductById);
+router.patch('/updateProductById/:id', verifyToken, requireSeller, productController.updateProduct);
 router.put('/updateProductById/:id', verifyToken, requireSeller, productController.updateProduct);
 router.delete('/deleteProductById/:id', verifyToken, requireSeller, productController.deleteProduct);
 router.post('/uploadProductImage', verifyToken, requireSeller, uploadMiddleware, uploadProductImageController.uploadProductImage);
 router.get('/getProductImageById/:id', verifyToken, requireSeller, uploadProductImageController.getProductImageById);
 router.post('/products/addOffers', verifyToken, requireSeller, productOfferController.createProductOffer);
 router.get('/products/getProductOffers/:productId', verifyToken, requireSeller, productOfferController.getProductOfferByProductId);
+router.get('/seller/offers', verifyToken, requireSeller, productOfferController.getSellerOffers);
 
 // ========== Cart Routes (Guest session cart + authenticated customer cart) ==========
-router.post('/addToCart', addToProductController.addToCart);
-router.get('/cart/:guestUserId', addToProductController.getCartItemsByCustomer);
-router.delete('/removeItemFromCart/:productId', addToProductController.removeItemFromCart);
-router.post('/cart/saveForLater', addToProductController.saveItemForLater);
-router.get('/saved-items/:guestUserId', addToProductController.getSavedItems);
-router.post('/cart/moveToCart', addToProductController.moveToCart);
-router.delete('/removeSavedItemFromCart/:productId', addToProductController.removeSavedItemFromCart);
+router.post('/addToCart', optionalAuth, addToProductController.addToCart);
+router.put('/cart/updateQuantity', optionalAuth, addToProductController.updateCartQuantity);
+router.post('/cart/migrate', verifyToken, requireCustomer, addToProductController.migrateGuestCart);
+router.get('/cart/:guestUserId', optionalAuth, addToProductController.getCartItemsByCustomer);
+router.delete('/removeItemFromCart/:productId', optionalAuth, addToProductController.removeItemFromCart);
+router.post('/cart/saveForLater', optionalAuth, addToProductController.saveItemForLater);
+router.get('/saved-items/:guestUserId', optionalAuth, addToProductController.getSavedItems);
+router.post('/cart/moveToCart', optionalAuth, addToProductController.moveToCart);
+router.delete('/removeSavedItemFromCart/:productId', optionalAuth, addToProductController.removeSavedItemFromCart);
 router.get('/products/getProductByCustomer/:customerId', verifyToken, requireCustomer, addToProductController.customerProduct);
 
 // ========== Customer Checkout & Orders (Customer-only) ==========
@@ -109,5 +115,6 @@ router.post('/verify-payment', verifyToken, requireCustomer, checkoutController.
 router.post('/finalize-cod', verifyToken, requireCustomer, checkoutController.finalizeCOD);
 router.get('/customer/:customerId', verifyToken, requireCustomer, checkoutController.getOrdersByCustomer);
 router.get('/orders/:orderId', verifyToken, requireCustomer, checkoutController.getOrderById);
+router.put('/orders/:orderId/cancel', verifyToken, requireCustomer, checkoutController.cancelOrder);
 
 module.exports = router;

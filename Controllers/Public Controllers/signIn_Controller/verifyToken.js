@@ -53,8 +53,33 @@ const requireRole = (...allowedRoles) => {
 const requireSeller = requireRole('seller');
 const requireCustomer = requireRole('customer');
 
+const optionalAuth = (req, res, next) => {
+  const authHeader = req.headers.authorization || '';
+  const tokenMatch = authHeader.match(/^Bearer\s+(\S+)$/i);
+  if (!tokenMatch) {
+    return next();
+  }
+  try {
+    const decoded = jwt.verify(tokenMatch[1], getJwtSecret());
+    if (
+      decoded &&
+      decoded.purpose === 'session' &&
+      Number.isInteger(decoded.id) &&
+      typeof decoded.email === 'string'
+    ) {
+      req.userId = decoded.id;
+      req.email = decoded.email;
+      req.customerType = (decoded.customerType || '').toLowerCase();
+    }
+  } catch {
+    // Guest fallback when token is missing, invalid, or expired on optional endpoints
+  }
+  next();
+};
+
 module.exports = {
   verifyToken,
+  optionalAuth,
   requireRole,
   requireSeller,
   requireCustomer,

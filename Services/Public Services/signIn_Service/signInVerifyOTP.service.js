@@ -1,6 +1,7 @@
 const { PrismaClient } = require('@prisma/client');
 const jwt = require('jsonwebtoken');
 const { getJwtSecret, hashToken } = require('../../../Configurations/jwt');
+const { mergeGuestCartToCustomerTx } = require('../../Private Services/addToCart_Service/addToCart.service');
 
 const prisma = new PrismaClient();
 
@@ -59,7 +60,7 @@ const signInVerifyOtpService = async (rawEmail, otp, guestUserId) => {
       const token = jwt.sign(
         { email, id: user.id, customerType: user.customerType, purpose: 'session' },
         getJwtSecret(),
-        { expiresIn: '1h' }
+        { expiresIn: '24h' }
       );
 
       const updated = await tx.oTPVerification.updateMany({
@@ -82,10 +83,7 @@ const signInVerifyOtpService = async (rawEmail, otp, guestUserId) => {
         typeof guestUserId === 'string' &&
         guestUserId.trim()
       ) {
-        await tx.addToCart.updateMany({
-          where: { guestUserId: guestUserId.trim() },
-          data: { customerId: user.id, guestUserId: null },
-        });
+        await mergeGuestCartToCustomerTx(tx, guestUserId.trim(), user.id);
       }
 
       return {

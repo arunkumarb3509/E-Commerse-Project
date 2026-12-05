@@ -1,4 +1,5 @@
 const { PrismaClient } = require('@prisma/client');
+const { deactivateExpiredOffers, isOfferCurrentlyActive } = require('./productOffers.service');
 const prisma = new PrismaClient();
 
 const parsePositiveInt = (val) => {
@@ -67,13 +68,16 @@ const createProductService = async (productData, sellerId) => {
   );
 
   const parsedCategoryTypeId = parsePositiveInt(categoryTypeId);
-  const parsedTotalStock = parseInt(totalStock, 10) || 0;
+  const parsedTotalStock = totalStock !== undefined && totalStock !== null && totalStock !== '' ? Number(totalStock) : 0;
+  if (!Number.isInteger(parsedTotalStock) || parsedTotalStock < 0) {
+    throw { status: 400, message: 'Total stock must be a non-negative integer.' };
+  }
   const parsedPrice = parseFloat(price);
   const parsedReorderLevel = parseInt(reducedPrice, 10) || 0;
   const parsedWeight = Weight !== undefined && Weight !== null && Weight !== '' ? parseFloat(Weight) : null;
 
-  if (!productCode || !productName || !brand || !Number.isFinite(parsedPrice)) {
-    throw { status: 400, message: 'Product code, name, brand, and valid price are required.' };
+  if (!productCode || !productName || !brand || !Number.isFinite(parsedPrice) || parsedPrice < 0) {
+    throw { status: 400, message: 'Product code, name, brand, and valid non-negative price are required.' };
   }
 
   const existingProductCode = await prisma.product.findFirst({ where: { productCode } });
@@ -91,7 +95,7 @@ const createProductService = async (productData, sellerId) => {
       totalStock: parsedTotalStock,
       stockQuantity: parsedTotalStock,
       reorderLevel: parsedReorderLevel,
-      availability: availability || 'In Stock',
+      availability: parsedTotalStock === 0 ? 'Out of Stock' : (availability || 'In Stock'),
       brand,
       materialType: materialType || null,
       isPublished: isPublished !== false,
@@ -139,10 +143,15 @@ const createProductService = async (productData, sellerId) => {
   return { newProduct, seoInformation, shippingInformation };
 };
 
-// Public customer storefront: all published products across sellers (no private seller metadata)
-const getAllProductsService = async () => {
+// Public customer storefront: published products across all sellers or scoped to one store (:sellerId)
+const getAllProductsService = async (sellerId = null) => {
+  await deactivateExpiredOffers();
+  const parsedSellerId = sellerId ? parsePositiveInt(sellerId) : null;
   const products = await prisma.product.findMany({
-    where: { isPublished: true },
+    where: {
+      isPublished: true,
+      ...(parsedSellerId ? { sellerId: parsedSellerId } : {}),
+    },
     include: {
       subcategory: {
         select: { subCategoryId: true, subCategoryName: true, categoryId: true, categoryTypeId: true },
@@ -155,7 +164,9 @@ const getAllProductsService = async () => {
       seoInformation: true,
       shippingInformation: true,
       categoryType: true,
-      productOffers: true,
+      productOffers: {
+        where: { isActive: true },
+      },
     },
     orderBy: { createdAt: 'desc' },
   });
@@ -163,24 +174,91 @@ const getAllProductsService = async () => {
   return products.map(normalizeProductInformation);
 };
 
-// Private seller management: strictly authenticated seller's own products
-const getSellerProductsService = async (sellerId) => {
-  const products = await prisma.product.findMany({
-    where: { sellerId },
-    include: {
-      subcategory: true,
-      mainCategory: true,
-      productImages: true,
-      productSizes: true,
-      seoInformation: true,
-      shippingInformation: true,
-      categoryType: true,
-      productOffers: true,
-    },
-    orderBy: { createdAt: 'desc' },
-  });
+const getPublicStorefrontService = async (sellerId) => {
+  const parsedSellerId = parsePositiveInt(sellerId);
+  if (!parsedSellerId) {
+    throw { status: 400, message: 'Invalid seller ID.' };
+  }
 
-  return products.map(normalizeProductInformation);
+  const [seller, businessProfile, products] = await Promise.all([
+    prisma.userRegistration.findUnique({
+      where: { id: parsedSellerId },
+      select: { id: true, firstName: true, lastName: true, customerType: true },
+    }),
+    prisma.businessProfile.findUnique({
+      where: { sellerId: parsedSellerId },
+      select: { companyName: true, city: true, state: true, country: true, websiteUrl: true },
+    }),
+    getAllProductsService(parsedSellerId),
+  ]);
+
+  if (!seller || seller.customerType !== 'seller') {
+    throw { status: 404, message: 'Seller storefront not found.' };
+  }
+
+  return {
+    sellerId: parsedSellerId,
+    storeName: businessProfile?.companyName || `${seller.firstName} ${seller.lastName}`.trim() || 'FashionFlair Store',
+    location: [businessProfile?.city, businessProfile?.state].filter(Boolean).join(', '),
+    websiteUrl: businessProfile?.websiteUrl || null,
+    products,
+  };
+};
+
+// Private seller management: strictly authenticated seller's own products (with optional backend pagination & search)
+const getSellerProductsService = async (sellerId, { page, limit, search } = {}) => {
+  await deactivateExpiredOffers();
+  const hasPagination = page !== undefined || limit !== undefined;
+  const safePage = Math.max(1, parseInt(page, 10) || 1);
+  const safeLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
+  const term = (search || '').trim();
+
+  const where = {
+    sellerId,
+    ...(term
+      ? {
+          OR: [
+            { productCode: { contains: term, mode: 'insensitive' } },
+            { productName: { contains: term, mode: 'insensitive' } },
+            { brand: { contains: term, mode: 'insensitive' } },
+          ],
+        }
+      : {}),
+  };
+
+  const [products, totalRecords] = await Promise.all([
+    prisma.product.findMany({
+      where,
+      include: {
+        subcategory: true,
+        mainCategory: true,
+        productImages: true,
+        productSizes: true,
+        seoInformation: true,
+        shippingInformation: true,
+        categoryType: true,
+        productOffers: { where: { isActive: true }, orderBy: { offerId: 'desc' } },
+      },
+      orderBy: { createdAt: 'desc' },
+      ...(hasPagination ? { skip: (safePage - 1) * safeLimit, take: safeLimit } : {}),
+    }),
+    prisma.product.count({ where }),
+  ]);
+
+  const normalized = products.map(normalizeProductInformation);
+  if (!hasPagination) {
+    return normalized;
+  }
+
+  return {
+    data: normalized,
+    pagination: {
+      currentPage: safePage,
+      limit: safeLimit,
+      totalRecords,
+      totalPages: Math.max(1, Math.ceil(totalRecords / safeLimit)),
+    },
+  };
 };
 
 // Private seller single product lookup with ownership verification
@@ -223,6 +301,7 @@ const getProductByIdService = async (id, sellerId) => {
 
 // Public storefront lookup by productCode
 const getProductByCodeService = async (productCode) => {
+  await deactivateExpiredOffers();
   const product = await prisma.product.findFirst({
     where: { productCode, isPublished: true },
     include: {
@@ -233,7 +312,10 @@ const getProductByCodeService = async (productCode) => {
       subcategory: true,
       productSizes: true,
       productImages: true,
-      productOffers: true,
+      productOffers: {
+        where: { isActive: true },
+        orderBy: { offerId: 'desc' },
+      },
     }
   });
 
@@ -268,26 +350,53 @@ const updateProductService = async (productId, data, sellerId) => {
 
   const {
     categoryId, subCategoryId, categoryTypeId, materialType, returnPolicy,
-    careInstructions, productCode, productName, brand, price, totalStock,
+    careInstructions, productCode, productName, brand, price, totalStock, stockQuantity,
     reorderLevel, availability, productDescription, weight, dimension,
     shippingClass, metaTitle, metaDescription, keywords, selectedSizes,
     sizeStockMapping, isPublished
   } = data;
 
-  const { parsedCategoryId, parsedSubCategoryId } = await verifySellerCategoryOwnership(
-    sellerId,
-    categoryId !== undefined ? categoryId : existing.categoryId,
-    subCategoryId !== undefined ? subCategoryId : existing.subcategoryId
-  );
+  let parsedCategoryId = existing.categoryId;
+  let parsedSubCategoryId = existing.subcategoryId;
+  if (categoryId !== undefined || subCategoryId !== undefined) {
+    const validated = await verifySellerCategoryOwnership(
+      sellerId,
+      categoryId !== undefined ? categoryId : existing.categoryId,
+      subCategoryId !== undefined ? subCategoryId : existing.subcategoryId
+    );
+    parsedCategoryId = validated.parsedCategoryId;
+    parsedSubCategoryId = validated.parsedSubCategoryId;
+  }
 
-  const parsedCategoryTypeId = categoryTypeId !== undefined && categoryTypeId !== null && categoryTypeId !== ''
-    ? parsePositiveInt(categoryTypeId)
+  const parsedCategoryTypeId = categoryTypeId !== undefined
+    ? (categoryTypeId !== null && categoryTypeId !== '' ? parsePositiveInt(categoryTypeId) : existing.categoryTypeId)
     : existing.categoryTypeId;
 
-  const parsedTotalStock = totalStock !== undefined ? parseInt(totalStock, 10) : existing.totalStock;
-  const parsedPrice = price !== undefined ? parseFloat(price) : existing.price;
-  const parsedReorder = reorderLevel !== undefined ? parseInt(reorderLevel, 10) : existing.reorderLevel;
-  const parsedWeight = weight !== undefined && weight !== null && weight !== '' ? parseFloat(weight) : null;
+  const parsedPrice = price !== undefined && price !== null && price !== '' ? parseFloat(price) : existing.price;
+  if (price !== undefined && (!Number.isFinite(parsedPrice) || parsedPrice < 0)) {
+    throw { status: 400, message: 'Price must be a valid non-negative number.' };
+  }
+
+  let nextTotalStock = existing.totalStock;
+  let nextStockQty = existing.stockQuantity;
+  if (totalStock !== undefined && totalStock !== null && totalStock !== '') {
+    const parsed = parseInt(totalStock, 10);
+    if (!Number.isInteger(parsed) || parsed < 0) {
+      throw { status: 400, message: 'Total stock must be a non-negative integer.' };
+    }
+    nextTotalStock = parsed;
+    nextStockQty = stockQuantity !== undefined ? parseInt(stockQuantity, 10) : parsed;
+  } else if (stockQuantity !== undefined && stockQuantity !== null && stockQuantity !== '') {
+    const parsed = parseInt(stockQuantity, 10);
+    if (!Number.isInteger(parsed) || parsed < 0) {
+      throw { status: 400, message: 'Stock quantity must be a non-negative integer.' };
+    }
+    nextStockQty = parsed;
+  }
+
+  const parsedReorder = reorderLevel !== undefined && reorderLevel !== null && reorderLevel !== ''
+    ? parseInt(reorderLevel, 10)
+    : existing.reorderLevel;
 
   if (productCode && productCode !== existing.productCode) {
     const duplicateCode = await prisma.product.findFirst({
@@ -298,57 +407,73 @@ const updateProductService = async (productId, data, sellerId) => {
     }
   }
 
+  const productUpdateData = {
+    modifiedBy: String(sellerId),
+    categoryId: parsedCategoryId,
+    subcategoryId: parsedSubCategoryId,
+    categoryTypeId: parsedCategoryTypeId,
+  };
+  if (productCode !== undefined && productCode !== '') productUpdateData.productCode = productCode;
+  if (productName !== undefined && productName !== '') productUpdateData.productName = productName;
+  if (productDescription !== undefined) productUpdateData.productDescription = productDescription;
+  if (price !== undefined && Number.isFinite(parsedPrice)) productUpdateData.price = parsedPrice;
+  if (totalStock !== undefined) productUpdateData.totalStock = nextTotalStock;
+  if (totalStock !== undefined || stockQuantity !== undefined) productUpdateData.stockQuantity = nextStockQty;
+  if (reorderLevel !== undefined && Number.isFinite(parsedReorder)) productUpdateData.reorderLevel = parsedReorder;
+  if (availability !== undefined && availability !== '') productUpdateData.availability = availability;
+  if (brand !== undefined && brand !== '') productUpdateData.brand = brand;
+  if (materialType !== undefined) productUpdateData.materialType = materialType;
+  if (typeof isPublished === 'boolean') productUpdateData.isPublished = isPublished;
+
   const updatedProduct = await prisma.product.update({
     where: { productId: parsedProductId },
-    data: {
-      productCode: productCode || existing.productCode,
-      productName: productName || existing.productName,
-      productDescription: productDescription !== undefined ? productDescription : existing.productDescription,
-      price: Number.isFinite(parsedPrice) ? parsedPrice : existing.price,
-      totalStock: Number.isFinite(parsedTotalStock) ? parsedTotalStock : existing.totalStock,
-      stockQuantity: Number.isFinite(parsedTotalStock) ? parsedTotalStock : existing.stockQuantity,
-      reorderLevel: Number.isFinite(parsedReorder) ? parsedReorder : existing.reorderLevel,
-      availability: availability || existing.availability,
-      brand: brand || existing.brand,
-      materialType: materialType !== undefined ? materialType : existing.materialType,
-      isPublished: typeof isPublished === 'boolean' ? isPublished : existing.isPublished,
-      modifiedBy: String(sellerId),
-      categoryId: parsedCategoryId,
-      subcategoryId: parsedSubCategoryId,
-      categoryTypeId: parsedCategoryTypeId,
-    }
+    data: productUpdateData,
   });
 
   const existingSeoInformation = await prisma.sEOInformation.findFirst({
     where: { productId: parsedProductId },
     orderBy: { seoId: 'asc' },
   });
-  const updatedSeoInformation = existingSeoInformation
-    ? await prisma.sEOInformation.update({
-        where: { seoId: existingSeoInformation.seoId },
-        data: { metaTitle, metaDescription, keywords, returnPolicy, careInstructions },
-      })
-    : await prisma.sEOInformation.create({
-        data: { productId: parsedProductId, metaTitle, metaDescription, keywords, returnPolicy, careInstructions },
-      });
+  const seoPatch = {};
+  if (metaTitle !== undefined) seoPatch.metaTitle = metaTitle;
+  if (metaDescription !== undefined) seoPatch.metaDescription = metaDescription;
+  if (keywords !== undefined) seoPatch.keywords = keywords;
+  if (returnPolicy !== undefined) seoPatch.returnPolicy = returnPolicy;
+  if (careInstructions !== undefined) seoPatch.careInstructions = careInstructions;
+
+  const updatedSeoInformation = Object.keys(seoPatch).length > 0
+    ? (existingSeoInformation
+        ? await prisma.sEOInformation.update({
+            where: { seoId: existingSeoInformation.seoId },
+            data: seoPatch,
+          })
+        : await prisma.sEOInformation.create({
+            data: { productId: parsedProductId, ...seoPatch },
+          }))
+    : existingSeoInformation;
 
   const existingShippingInformation = await prisma.shippingInformation.findFirst({
     where: { productId: parsedProductId },
     orderBy: { shippingId: 'asc' },
   });
-  const shippingData = {
-    weight: Number.isFinite(parsedWeight) ? parsedWeight : null,
-    dimensions: dimension || null,
-    shippingClass: shippingClass || null,
-  };
-  const updatedShippingInformation = existingShippingInformation
-    ? await prisma.shippingInformation.update({
-        where: { shippingId: existingShippingInformation.shippingId },
-        data: shippingData,
-      })
-    : await prisma.shippingInformation.create({
-        data: { productId: parsedProductId, ...shippingData },
-      });
+  const shippingPatch = {};
+  if (weight !== undefined && weight !== null && weight !== '') {
+    const parsedWeight = parseFloat(weight);
+    if (Number.isFinite(parsedWeight)) shippingPatch.weight = parsedWeight;
+  }
+  if (dimension !== undefined) shippingPatch.dimensions = dimension;
+  if (shippingClass !== undefined) shippingPatch.shippingClass = shippingClass;
+
+  const updatedShippingInformation = Object.keys(shippingPatch).length > 0
+    ? (existingShippingInformation
+        ? await prisma.shippingInformation.update({
+            where: { shippingId: existingShippingInformation.shippingId },
+            data: shippingPatch,
+          })
+        : await prisma.shippingInformation.create({
+            data: { productId: parsedProductId, ...shippingPatch },
+          }))
+    : existingShippingInformation;
 
   if (Array.isArray(selectedSizes) && typeof sizeStockMapping === 'object' && sizeStockMapping !== null) {
     await prisma.productSize.deleteMany({ where: { productId: parsedProductId } });
@@ -356,8 +481,8 @@ const updateProductService = async (productId, data, sellerId) => {
     const newSizes = selectedSizes.map((size) => ({
       productId: parsedProductId,
       sizeId: size,
-      totalQuantity: parseInt(sizeStockMapping[size], 10) || 0,
-      stockQuantity: parseInt(sizeStockMapping[size], 10) || 0,
+      totalQuantity: Math.max(0, parseInt(sizeStockMapping[size], 10) || 0),
+      stockQuantity: Math.max(0, parseInt(sizeStockMapping[size], 10) || 0),
     }));
 
     if (newSizes.length > 0) {
@@ -413,16 +538,21 @@ const deleteProductService = async (productId, sellerId) => {
 
 // Public storefront category type listing
 const getProductsByCategoryTypeService = async (categoryTypeId) => {
-  return await prisma.product.findMany({
+  await deactivateExpiredOffers();
+  const products = await prisma.product.findMany({
     where: { categoryTypeId: parseInt(categoryTypeId, 10), isPublished: true },
     include: {
       mainCategory: { select: { categoryId: true, categoryName: true } },
       subcategory: { select: { subCategoryId: true, subCategoryName: true } },
       categoryType: true,
       productImages: true,
-      productOffers: true,
+      productOffers: {
+        where: { isActive: true },
+        orderBy: { offerId: 'desc' },
+      },
     }
   });
+  return products.map(normalizeProductInformation);
 };
 
 // Real seller-scoped dashboard analytics & recent orders
@@ -568,9 +698,12 @@ const getSellerDashboardService = async (sellerId) => {
   };
 };
 
-const getSellerOrdersService = async (sellerId) => {
+const getSellerOrdersService = async (sellerId, { page = 1, limit = 10, status = '', search = '' } = {}) => {
   const orderItems = await prisma.orderItem.findMany({
-    where: { product: { sellerId } },
+    where: {
+      product: { sellerId },
+      ...(status ? { itemStatus: status } : {}),
+    },
     include: {
       product: {
         select: {
@@ -578,15 +711,19 @@ const getSellerOrdersService = async (sellerId) => {
           productCode: true,
           productName: true,
           brand: true,
+          stockQuantity: true,
         },
       },
       order: {
         select: {
           orderId: true,
           createdAt: true,
-          customer: { select: { firstName: true, lastName: true, email: true } },
+          orderStatus: true,
+          paymentStatus: true,
+          paymentMethod: true,
+          customer: { select: { firstName: true, lastName: true } },
           address: {
-            select: { address: true, city: true, state: true, zipCode: true, paymentMethod: true },
+            select: { address: true, city: true, state: true, zipCode: true, phone: true, paymentMethod: true },
           },
         },
       },
@@ -600,6 +737,9 @@ const getSellerOrdersService = async (sellerId) => {
     const ord = grouped.get(item.order.orderId) || {
       orderId: item.order.orderId,
       createdAt: item.order.createdAt,
+      orderStatus: item.itemStatus || item.order.orderStatus || 'PLACED',
+      paymentStatus: item.order.paymentStatus || 'PENDING',
+      paymentMethod: item.order.paymentMethod || item.order.address?.paymentMethod || 'ONLINE',
       customerName: item.order.customer
         ? `${item.order.customer.firstName} ${item.order.customer.lastName}`.trim()
         : 'Customer',
@@ -614,25 +754,112 @@ const getSellerOrdersService = async (sellerId) => {
       productId: item.productId,
       productCode: item.product?.productCode,
       productName: item.product?.productName,
+      remainingStock: item.product?.stockQuantity ?? 0,
       quantity: item.quantity,
+      selectedSize: item.selectedSize || null,
       price: item.price,
       discountPrice: item.discountPrice,
+      itemStatus: item.itemStatus || 'PLACED',
     });
     grouped.set(item.order.orderId, ord);
   }
 
-  return Array.from(grouped.values());
+  let allOrders = Array.from(grouped.values());
+  const term = (search || '').trim().toLowerCase();
+  if (term) {
+    allOrders = allOrders.filter(
+      (o) =>
+        String(o.orderId).includes(term) ||
+        o.customerName.toLowerCase().includes(term) ||
+        o.items.some((i) => (i.productName || '').toLowerCase().includes(term) || (i.productCode || '').toLowerCase().includes(term))
+    );
+  }
+
+  const safePage = Math.max(1, parseInt(page, 10) || 1);
+  const safeLimit = Math.min(50, Math.max(1, parseInt(limit, 10) || 10));
+  const totalRecords = allOrders.length;
+  const totalPages = Math.max(1, Math.ceil(totalRecords / safeLimit));
+  const start = (safePage - 1) * safeLimit;
+  const paginated = allOrders.slice(start, start + safeLimit);
+
+  return {
+    data: paginated,
+    pagination: {
+      currentPage: Math.min(safePage, totalPages),
+      limit: safeLimit,
+      totalRecords,
+      totalPages,
+    },
+  };
 };
 
-const normalizeProductInformation = (product) => ({
-  ...product,
-  seoInformation: product.seoInformation?.[0] || null,
-  shippingInformation: product.shippingInformation?.[0] || null,
-});
+const updateSellerOrderStatusService = async (orderId, sellerId, nextStatus) => {
+  const parsedOrderId = parsePositiveInt(orderId);
+  if (!parsedOrderId) {
+    throw { status: 400, message: 'Invalid order ID.' };
+  }
+
+  const ALLOWED_STATUSES = ['PLACED', 'CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED'];
+  const normalized = String(nextStatus || '').trim().toUpperCase();
+  if (!ALLOWED_STATUSES.includes(normalized)) {
+    throw { status: 400, message: `Invalid status. Allowed: ${ALLOWED_STATUSES.join(', ')}` };
+  }
+
+  const order = await prisma.order.findUnique({
+    where: { orderId: parsedOrderId },
+    include: {
+      items: {
+        include: { product: { select: { sellerId: true } } },
+      },
+    },
+  });
+
+  if (!order) {
+    throw { status: 404, message: 'Order not found.' };
+  }
+
+  const sellerItems = order.items.filter((i) => i.product && i.product.sellerId === sellerId);
+  if (sellerItems.length === 0) {
+    throw { status: 403, message: 'Access denied. You do not have items in this order.' };
+  }
+
+  if (order.orderStatus === 'CANCELLED') {
+    throw { status: 400, message: 'Cannot update status of a cancelled order.' };
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.orderItem.updateMany({
+      where: {
+        orderId: parsedOrderId,
+        orderItemId: { in: sellerItems.map((i) => i.orderItemId) },
+      },
+      data: { itemStatus: normalized },
+    });
+
+    await tx.order.update({
+      where: { orderId: parsedOrderId },
+      data: { orderStatus: normalized },
+    });
+  });
+
+  return { orderId: parsedOrderId, status: normalized, updatedItems: sellerItems.length };
+};
+
+const normalizeProductInformation = (product) => {
+  const now = new Date();
+  const activeOffers = (product.productOffers || []).filter((offer) => isOfferCurrentlyActive(offer, now));
+  return {
+    ...product,
+    productOffers: activeOffers,
+    seoInformation: product.seoInformation?.[0] || null,
+    shippingInformation: product.shippingInformation?.[0] || null,
+  };
+};
 
 module.exports = {
   createProductService,
   getAllProductsService,
+  getPublicStorefrontService,
   getSellerProductsService,
   getProductByIdService,
   getProductByCodeService,
@@ -641,4 +868,5 @@ module.exports = {
   getProductsByCategoryTypeService,
   getSellerDashboardService,
   getSellerOrdersService,
+  updateSellerOrderStatusService,
 };

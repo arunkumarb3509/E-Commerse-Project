@@ -83,14 +83,28 @@ const updateSubCategoryById = async (req, res) => {
 const getSubcategories = async (req, res) => {
   try {
     const sellerId = req.userId;
-    const subCategories = await service.findAllSubCategories(sellerId);
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
+    const result = await service.findAllSubCategories(sellerId, {
+      page: req.query.page,
+      limit: req.query.limit,
+      search: req.query.search,
+    });
 
-    const subCategoriesWithBase64Images = subCategories.map((s) => ({
+    const list = hasPagination ? result.rows : result;
+    const subCategoriesWithBase64Images = list.map((s) => ({
       ...s,
       mainCategoryName: s.mainCategory?.categoryName || '',
       categoryTypeName: s.categoryType?.typeName || '',
       images: s.images ? Buffer.from(s.images).toString('base64') : null,
     }));
+
+    if (hasPagination) {
+      return res.status(200).json({
+        success: true,
+        data: subCategoriesWithBase64Images,
+        pagination: result.pagination,
+      });
+    }
 
     res.status(200).json(subCategoriesWithBase64Images);
   } catch (err) {

@@ -17,6 +17,7 @@ const createSession = async (req, res) => {
       razorpayKeyId: result.keyId,
       items: result.items,
       totalAmount: result.totalAmount,
+      totalDiscount: result.totalDiscount,
     });
   } catch (err) {
     console.error("Create Order Session Error:", err);
@@ -31,20 +32,13 @@ const createSession = async (req, res) => {
 const verifyPayment = async (req, res) => {
   try {
     const {
-      sessionId,
       razorpay_order_id,
       razorpay_payment_id,
       razorpay_signature,
       address,
     } = req.body;
-    console.log(req.body);
 
-    if (
-      !sessionId ||
-      !razorpay_order_id ||
-      !razorpay_payment_id ||
-      !razorpay_signature
-    ) {
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
       return res
         .status(400)
         .json({ success: false, message: "Missing verification params" });
@@ -55,10 +49,11 @@ const verifyPayment = async (req, res) => {
       razorpay_payment_id,
       razorpay_signature,
     });
-    if (!valid)
+    if (!valid) {
       return res
         .status(400)
         .json({ success: false, message: "Invalid signature" });
+    }
 
     const result = await orderService.placeOrderFromSession(
       req.userId,
@@ -67,17 +62,20 @@ const verifyPayment = async (req, res) => {
         razorpay_payment_id,
         razorpay_signature,
       },
-      address,
+      address
     );
 
     return res.status(200).json({
       success: true,
-      message: "Payment verified and order created",
+      message: result.alreadyProcessed
+        ? "Payment already verified for this order"
+        : "Payment verified and order created",
       orderId: result.order.orderId,
       paymentStatus: result.paymentStatus,
+      alreadyProcessed: Boolean(result.alreadyProcessed),
     });
   } catch (err) {
-    console.error(err);
+    console.error("Verify payment error:", err);
     res
       .status(err.status || 500)
       .json({ success: false, message: err.message || "Verification failed" });
@@ -89,10 +87,7 @@ const finalizeCOD = async (req, res) => {
     const customerId = req.userId;
     const { address } = req.body;
 
-    const result = await orderService.finalizeCOD(
-      customerId,
-      address
-    );
+    const result = await orderService.finalizeCOD(customerId, address);
 
     return res.status(201).json({
       success: true,
@@ -100,13 +95,30 @@ const finalizeCOD = async (req, res) => {
       orderId: result.order.orderId,
       paymentStatus: result.paymentStatus,
     });
-
   } catch (err) {
     console.error("COD Error:", err);
 
     return res.status(err.status || 500).json({
       success: false,
       message: err.message || "COD finalize failed",
+    });
+  }
+};
+
+const cancelOrder = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    const result = await orderService.cancelCustomerOrder(orderId, req.userId);
+    return res.status(200).json({
+      success: true,
+      message: result.alreadyCancelled ? "Order was already cancelled." : "Order cancelled and stock restored.",
+      order: result.order,
+    });
+  } catch (err) {
+    console.error("Cancel Order Error:", err);
+    return res.status(err.status || 500).json({
+      success: false,
+      message: err.message || "Failed to cancel order.",
     });
   }
 };
@@ -118,9 +130,23 @@ const getOrdersByCustomer = async (req, res) => {
       return res.status(403).json({ success: false, message: "Access denied" });
     }
 
-    const orders = await orderService.getOrdersByCustomer(req.userId);
+    const result = await orderService.getOrdersByCustomer(req.userId, {
+      page: req.query.page,
+      limit: req.query.limit,
+      status: req.query.status,
+      search: req.query.search,
+    });
 
-    res.json({ success: true, data: orders || [], orders: orders || [] });
+    if (result && result.pagination) {
+      return res.json({
+        success: true,
+        data: result.data,
+        orders: result.data,
+        pagination: result.pagination,
+      });
+    }
+
+    res.json({ success: true, data: result || [], orders: result || [] });
   } catch (err) {
     console.error(err);
     res.status(500).json({ success: false, message: err.message });
@@ -151,6 +177,7 @@ module.exports = {
   createSession,
   verifyPayment,
   finalizeCOD,
+  cancelOrder,
   getOrdersByCustomer,
   getOrderById,
 };
