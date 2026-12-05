@@ -91,7 +91,11 @@ app.get('/', (req, res) => {
 });
 
 app.use('/api', indexRoutes);
+const dbUrl = new URL(process.env.DATABASE_URL);
 
+console.log("Backend DB Host:", dbUrl.hostname);
+console.log("Backend DB Name:", dbUrl.pathname);
+console.log("Backend DB Schema:", dbUrl.searchParams.get("schema") || "public");
 cron.schedule('*/5 * * * *', () => {
   cleanupExpiredOTPs();
   deactivateExpiredOffers().catch((err) =>
