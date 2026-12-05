@@ -29,17 +29,21 @@ export class ProductDetailsComponent implements OnInit {
   ) {}
 
   buyNow(productId: any): void {
-    const guestUserId = sessionStorage.getItem('guestUserId');
-    if (!guestUserId || !productId) {
+    const guestUserId = sessionStorage.getItem('guestUserId') || '';
+    if (!productId) {
       this.router.navigate(['/viewCart']);
       return;
     }
     this.cartService.addToCart(productId, guestUserId).subscribe({
       next: () => {
-        this.cartService.updateCartCountFromServer(guestUserId);
+        this.cartService.updateCartCountForActiveUser();
         this.router.navigate(['/viewCart']);
       },
-      error: () => {
+      error: (err) => {
+        if (err?.status === 400 && err?.error?.message) {
+          this.toastr.error(err.error.message);
+          return;
+        }
         this.router.navigate(['/viewCart']);
       }
     });
@@ -100,37 +104,25 @@ decryptProductCode(encryptedCode: string): string {
   
 // }
 addToCart(productId: any) {
-  const guestUserId = sessionStorage.getItem('guestUserId');
+  const guestUserId = sessionStorage.getItem('guestUserId') || '';
 
-  if (!guestUserId) {
-    console.log("Please refresh your screen: guestUserId is missing");
-    return;
-  }
-
-  // Update the BehaviorSubject with the current product ID
-  // this.cartService.productId.next(productId);
-  // sessionStorage.setItem('productId', productId.toString());
-
-  // Now pass the value directly to the service
   this.cartService.addToCart(productId, guestUserId).subscribe({
     next: (response) => {
       if (response.itemAddedSuccess) {
         this.toastr.success('Item added successfully');
-        // this.fetchAllProducts();
-        this.cartService.updateCartCountFromServer(guestUserId); 
+        this.cartService.updateCartCountForActiveUser();
       } else if (response.itemAlreadyExist) {
         this.toastr.warning('Product already in cart.');
       } else if (response.itemAlreadySaved) {
         this.toastr.info('Product already saved for later.');
       } else {
-        this.toastr.error('Error adding to cart.');
+        this.toastr.error(response?.message || 'Error adding to cart.');
       }
     },
     error: (err) => {
-      this.toastr.error('Something went wrong.');
+      this.toastr.error(err?.error?.message || 'Something went wrong.');
     }
   });
-  
 }
 
 onChangeSizechart(productName: string): void {

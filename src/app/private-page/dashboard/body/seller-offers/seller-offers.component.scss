@@ -1,0 +1,83 @@
+@import '../../../../../styles/color.scss';
+
+.so-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.search-input-group {
+  position: relative;
+  flex: 1;
+  min-width: 240px;
+  max-width: 380px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 0.9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: $text-muted;
+}
+
+.search-input {
+  width: 100%;
+  padding: 0.58rem 2.2rem 0.58rem 2.35rem;
+  border-radius: $radius-md;
+  border: 1.5px solid $border-color;
+  background: $surface;
+}
+
+.search-clear {
+  position: absolute;
+  right: 0.55rem;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: $text-muted;
+  cursor: pointer;
+}
+
+.pagination-wrapper {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.9rem 1.25rem;
+  border-top: 1px solid $border-color;
+  background: $surface-muted;
+}
+
+.page-info {
+  font-size: 0.82rem;
+  color: $text-muted;
+}
+
+.pagination-list {
+  list-style: none;
+  display: flex;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+
+  li.active .page-btn {
+    background: $accent;
+    color: $text-inverse;
+    border-color: $accent;
+  }
+}
+
+.page-btn {
+  min-width: 34px;
+  height: 34px;
+  border-radius: $radius-sm;
+  border: 1px solid $border-color;
+  background: $surface;
+  color: $text-secondary;
+  cursor: pointer;
+}

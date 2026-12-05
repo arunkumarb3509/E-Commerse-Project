@@ -54,14 +54,24 @@
           <td class="hidden-cols text-muted small">{{ category.createdAt | date: 'mediumDate' }}</td>
           <td class="hidden-cols text-muted small">{{ category.updatedAt | date: 'mediumDate' }}</td>
           <td class="text-center">
-            <button
-              type="button"
-              class="action-icon-btn edit"
-              title="Edit Sub Category"
-              (click)="navigateToViewCategory(category.subCategoryId)"
-            >
-              <i class="bi bi-pencil-square"></i>
-            </button>
+            <div class="d-inline-flex gap-1">
+              <button
+                type="button"
+                class="action-icon-btn edit"
+                title="Edit Sub Category"
+                (click)="navigateToViewCategory(category.subCategoryId)"
+              >
+                <i class="bi bi-pencil-square"></i>
+              </button>
+              <button
+                type="button"
+                class="action-icon-btn delete text-danger"
+                title="Delete Sub Category"
+                (click)="deleteSubCategory(category.subCategoryId)"
+              >
+                <i class="bi bi-trash3"></i>
+              </button>
+            </div>
           </td>
         </tr>
 
@@ -78,9 +88,9 @@
     </table>
   </div>
 
-  <div class="pagination-wrapper" *ngIf="totalPages > 1">
-    <span class="page-info">Page {{ currentPage }} of {{ totalPages }}</span>
-    <ul class="pagination-list">
+  <div class="pagination-wrapper" *ngIf="totalRecords > 0">
+    <span class="page-info">Page {{ currentPage }} of {{ totalPages }} ({{ totalRecords }} subcategories)</span>
+    <ul class="pagination-list" *ngIf="totalPages > 1">
       <li>
         <button type="button" class="page-btn" (click)="goToPage(1)" [disabled]="currentPage === 1" title="First">&laquo;</button>
       </li>

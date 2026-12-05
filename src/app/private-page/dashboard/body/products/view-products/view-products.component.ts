@@ -65,9 +65,12 @@ export class ViewProductsComponent implements OnInit {
 
   ngOnInit(): void {
     this.initializeForm();
+    const routeId = Number(this.route.snapshot.paramMap.get('id'));
+    if (routeId > 0) {
+      this.productService.productId.next(routeId);
+    }
     this.loadProductById();
     this.loadMainCategories();
-    
   }
 
 
@@ -237,14 +240,14 @@ export class ViewProductsComponent implements OnInit {
       return;
     }
 
-    const selectedCategory = this.mainCategories.find(category => String(category.categoryId) === String(selectedCategoryId));
+    const selectedCategoryObj = this.mainCategories.find(
+      (category) => String(category.categoryId) === String(selectedCategoryId)
+    );
 
-    // Call API to fetch subcategories for the selected main category
     this.categoryService.getMainCategoryByIdForProduct(selectedCategoryId).subscribe({
       next: (response) => {
         this.spinner.hide();
-        console.log('Subcategories for category:', response);
-        this.filteredSubCategories = response.subCategories || [];
+        this.filteredSubCategories = response?.data?.subCategories ?? response?.subCategories ?? [];
         this.editProductForm.patchValue({ subCategoryName: '', categoryType: '' });
         this.selectedCategoryType = '';
         this.selectedCategoryTypeId = 0;
@@ -255,27 +258,24 @@ export class ViewProductsComponent implements OnInit {
       }
     });
 
-    if (selectedCategory) {
-      const categoryName = selectedCategory.categoryName;
-  
-      if (categoryName === "Men's Clothing" || categoryName === "Men's Activewear") {
-        this.selectedCategory = 'Men';
-      } else if (categoryName === "Women's Clothing" || categoryName === "Women's Activewear" ) {
-        this.selectedCategory = 'Women';
-      } else if (categoryName === "Boys's Clothing" || categoryName === "Girls's Clothing" ) {
-        this.selectedCategory = 'Kids';
-      } else if (categoryName === "Newborn Clothing") {
-        this.selectedCategory = 'Newborn';
-      }else if (categoryName === "Toddler Clothing") {
-        this.selectedCategory = 'Kids';
-      }else if (categoryName === "Seasonal Clothing" || categoryName === "Specialty Clothing") {
-        this.selectedCategory = 'Seasonal';
-      }else {
-        this.selectedCategory = 'Seasonal';
-      }
+    if (selectedCategoryObj) {
+      this.resolveSizeCategory(selectedCategoryObj.categoryName);
+      this.resetSizesAndStocks();
+    }
+  }
 
-       // Reset sizes and stocks when category changes
-     this.resetSizesAndStocks();
+  private resolveSizeCategory(categoryName: string = ''): void {
+    const lower = categoryName.toLowerCase();
+    if (categoryName === "Men's Clothing" || categoryName === "Men's Activewear" || lower.includes("men's") || lower === 'men' || lower === 'shirt' || lower === 't-shirt') {
+      this.selectedCategory = 'Men';
+    } else if (categoryName === "Women's Clothing" || categoryName === "Women's Activewear" || lower.includes('women')) {
+      this.selectedCategory = 'Women';
+    } else if (categoryName === "Boys's Clothing" || categoryName === "Girls's Clothing" || categoryName === 'Toddler Clothing' || lower.includes('kid')) {
+      this.selectedCategory = 'Kids';
+    } else if (categoryName === 'Newborn Clothing' || lower.includes('newborn')) {
+      this.selectedCategory = 'Newborn';
+    } else {
+      this.selectedCategory = 'Seasonal';
     }
   }
 
@@ -287,174 +287,179 @@ export class ViewProductsComponent implements OnInit {
 
   loadProductById(): void {
     this.spinner.show();
-    // Retrieve the product ID from the BehaviorSubject
-    this.productService.productId.subscribe({
-      next: (product) => {
-        this.id = product;
-      }
-    });
+    this.id = Number(this.route.snapshot.paramMap.get('id')) || Number(this.productService.productId.getValue()) || 0;
 
     if (!this.id) {
       this.spinner.hide();
+      this.toastr.error('Product ID is missing.');
       return;
     }
 
-    // Fetch product details by ID
-   
-this.productService.getProductById(this.id).subscribe({
-  next: (response) => {
-    this.spinner.hide();
+    this.productService.getProductById(this.id).subscribe({
+      next: (response) => {
+        this.spinner.hide();
 
-    const product = response.data;
+        const product = response?.data ?? response;
+        if (!product || !product.productId) {
+          this.toastr.error('Product not found.');
+          return;
+        }
 
-    this.selectedProduct = product;
+        this.selectedProduct = product;
+        this.selectedCategoryType = product.categoryType?.typeName || '';
+        this.selectedCategoryTypeId = product.categoryType?.categoryTypeId || product.categoryTypeId || 0;
 
-    console.log('Fetched Product:', product);
-    console.log('SEO Information:', product.seoInformation);
-    console.log('Shipping Information:', product.shippingInformation);
+        if (product.mainCategory?.categoryName) {
+          this.resolveSizeCategory(product.mainCategory.categoryName);
+        } else {
+          this.selectedCategory = 'Seasonal';
+        }
 
-    // Get first records from array relations
-    const seo = product.seoInformation?.[0] || {};
-    const shipping = product.shippingInformation?.[0] || {};
+        const seo = Array.isArray(product.seoInformation)
+          ? (product.seoInformation[0] || {})
+          : (product.seoInformation || {});
+        const shipping = Array.isArray(product.shippingInformation)
+          ? (product.shippingInformation[0] || {})
+          : (product.shippingInformation || {});
 
-    // Populate edit form
-    this.editProductForm.patchValue({
-      mainCategoryName: product.categoryId ?? null,
-      subCategoryName: product.subcategoryId ?? null,
-      categoryType: product.categoryType?.categoryTypeId ?? null,
-
-      materialType: product.materialType ?? '',
-      returnPolicy: seo.returnPolicy ?? '',
-      careInstructions: seo.careInstructions ?? '',
-
-      productCode: product.productCode ?? '',
-      productName: product.productName ?? '',
-      brand: product.brand ?? '',
-      price: product.price ?? 0,
-
-      totalStock: product.totalStock ?? 0,
-      reorderLevel: product.reorderLevel ?? 0,
-      availability: product.availability ?? '',
-      productDescription: product.productDescription ?? '',
-
-      weight: shipping.weight ?? '',
-      Dimension: shipping.dimensions ?? '',
-      ShippingClass: shipping.shippingClass ?? '',
-
-      metaTitle: seo.metaTitle ?? '',
-      metaDescription: seo.metaDescription ?? '',
-      keywords: seo.keywords ?? ''
-    });
-
-    // Load subcategories using the correct category ID
-    if (product.categoryId) {
-      this.categoryService
-        .getMainCategoryByIdForProduct(String(product.categoryId))
-        .subscribe({
-          next: (response) => {
-            console.log('Pre-loaded subcategories:', response);
-
-            this.filteredSubCategories =
-              response.data?.subCategories || [];
-
-            console.log(
-              'Filtered Subcategories:',
-              this.filteredSubCategories
-            );
-          },
-          error: (err) => {
-            console.error('Error pre-loading subcategories:', err);
-          }
+        this.editProductForm.patchValue({
+          mainCategoryName: product.categoryId ?? '',
+          subCategoryName: product.subcategoryId ?? '',
+          categoryType: this.selectedCategoryTypeId || null,
+          materialType: product.materialType ?? '',
+          returnPolicy: seo.returnPolicy ?? '',
+          careInstructions: seo.careInstructions ?? '',
+          productCode: product.productCode ?? '',
+          productName: product.productName ?? '',
+          brand: product.brand ?? '',
+          price: product.price ?? 0,
+          totalStock: product.stockQuantity ?? product.totalStock ?? 0,
+          reorderLevel: product.reorderLevel ?? 0,
+          availability: product.availability ?? '',
+          productDescription: product.productDescription ?? '',
+          weight: shipping.weight?.$numberDecimal ?? shipping.weight ?? '',
+          Dimension: shipping.dimensions ?? '',
+          ShippingClass: shipping.shippingClass ?? '',
+          metaTitle: seo.metaTitle ?? '',
+          metaDescription: seo.metaDescription ?? '',
+          keywords: seo.keywords ?? ''
         });
-    }
+        this.editProductForm.markAsPristine();
 
-    // Populate product sizes
-    if (product.productSizes?.length > 0) {
-      this.selectedSizes = product.productSizes.map(
-        (s: any) => s.sizeId
-      );
+        if (product.categoryId) {
+          this.categoryService
+            .getMainCategoryByIdForProduct(String(product.categoryId))
+            .subscribe({
+              next: (subRes) => {
+                this.filteredSubCategories = subRes?.data?.subCategories ?? subRes?.subCategories ?? [];
+              },
+              error: (err) => {
+                console.error('Error pre-loading subcategories:', err);
+              }
+            });
+        }
 
-      product.productSizes.forEach((s: any) => {
-        this.sizeStockMapping[s.sizeId] = s.stockQuantity ?? 0;
-      });
-    }
-  },
-
-  error: (error) => {
-    this.spinner.hide();
-    console.error('Error fetching product:', error);
-  }
-});
-
+        this.selectedSizes = [];
+        this.sizeStockMapping = {};
+        if (product.productSizes?.length > 0) {
+          this.selectedSizes = product.productSizes.map((s: any) => s.sizeId).filter(Boolean);
+          product.productSizes.forEach((s: any) => {
+            if (s.sizeId) {
+              this.sizeStockMapping[s.sizeId] = s.stockQuantity ?? s.totalQuantity ?? 0;
+            }
+          });
+        }
+      },
+      error: (error) => {
+        this.spinner.hide();
+        console.error('Error fetching product:', error);
+        this.toastr.error(error?.error?.message || 'Error loading product details.');
+      }
+    });
   }
 
   onSubmit(): void {
-    this.spinner.show();
-    if (this.editProductForm.valid) {
-      const userId = localStorage.getItem('userId');
-
-      if (this.id) {
-        // Prepare the updated data from the form
-        // Note: form controls are mainCategoryName, subCategoryName, categoryType, weight, Dimension, ShippingClass
-        const updatedData = {
-          categoryId: this.editProductForm.value.mainCategoryName,
-          subCategoryId: this.editProductForm.value.subCategoryName,
-          categoryTypeId: this.editProductForm.value.categoryType,
-          materialType: this.editProductForm.value.materialType,
-          returnPolicy: this.editProductForm.value.returnPolicy,
-          careInstructions: this.editProductForm.value.careInstructions,
-          productCode: this.editProductForm.value.productCode,
-          productName: this.editProductForm.value.productName,
-          brand: this.editProductForm.value.brand,
-          price: parseFloat(this.editProductForm.value.price),
-          totalStock: parseInt(this.editProductForm.value.totalStock, 10),
-          reorderLevel: parseInt(this.editProductForm.value.reorderLevel, 10),
-          availability: this.editProductForm.value.availability,
-          productDescription: this.editProductForm.value.productDescription,
-          weight: parseFloat(this.editProductForm.value.weight),
-          dimension: this.editProductForm.value.Dimension,
-          shippingClass: this.editProductForm.value.ShippingClass,
-          metaTitle: this.editProductForm.value.metaTitle,
-          metaDescription: this.editProductForm.value.metaDescription,
-          keywords: this.editProductForm.value.keywords,
-          selectedSizes: this.selectedSizes,
-          sizeStockMapping: this.selectedSizes.reduce((mapping, size) => {
-            mapping[size] = this.sizeStockMapping[size] || 0;
-            return mapping;
-          }, {} as { [key: string]: number }),
-          userId
-        };
-
-        console.log('Update Product Payload:', updatedData);
-
-        // Call the service to update the product
-        this.productService.updateProduct(this.id, updatedData).subscribe({
-          next: (response) => {
-            this.spinner.hide();
-            console.log('Update Product Response:', response);
-            if (response && response.message === 'Product updated successfully') {
-              this.editProductForm.reset();
-              this.router.navigate(['/fashionflair/dashboard/products/view-products']);
-              this.toastr.success('Product updated successfully');
-            } else {
-              this.toastr.error('Error updating the product');
-            }
-          },
-          error: (error) => {
-            this.spinner.hide();
-            console.error('Error updating the product:', error);
-            this.toastr.error('Server error. Please try again later.');
-          }
-        });
-      } else {
-        this.spinner.hide();
-        this.toastr.error('Product ID is missing');
-      }
-    } else {
-      this.spinner.hide();
+    if (this.editProductForm.invalid) {
       this.editProductForm.markAllAsTouched();
-      this.toastr.warning('Please fill out the form correctly');
+      this.toastr.warning('Please fill out the required fields correctly.');
+      return;
     }
+
+    if (!this.id) {
+      this.toastr.error('Product ID is missing');
+      return;
+    }
+
+    const patchPayload: any = {};
+    const fieldMap: { [controlName: string]: (val: any) => void } = {
+      mainCategoryName: (v) => { if (v) patchPayload.categoryId = v; },
+      subCategoryName: (v) => { if (v) patchPayload.subCategoryId = v; },
+      categoryType: (v) => { if (v !== null && v !== '') patchPayload.categoryTypeId = v; },
+      materialType: (v) => { patchPayload.materialType = v; },
+      returnPolicy: (v) => { patchPayload.returnPolicy = v; },
+      careInstructions: (v) => { patchPayload.careInstructions = v; },
+      productCode: (v) => { patchPayload.productCode = v; },
+      productName: (v) => { patchPayload.productName = v; },
+      brand: (v) => { patchPayload.brand = v; },
+      price: (v) => { patchPayload.price = parseFloat(v); },
+      totalStock: (v) => {
+        const parsed = parseInt(v, 10);
+        if (Number.isInteger(parsed) && parsed >= 0) {
+          patchPayload.totalStock = parsed;
+          patchPayload.stockQuantity = parsed;
+        }
+      },
+      reorderLevel: (v) => { patchPayload.reorderLevel = parseInt(v, 10); },
+      availability: (v) => { patchPayload.availability = v; },
+      productDescription: (v) => { patchPayload.productDescription = v; },
+      weight: (v) => { patchPayload.weight = parseFloat(v); },
+      Dimension: (v) => { patchPayload.dimension = v; },
+      ShippingClass: (v) => { patchPayload.shippingClass = v; },
+      metaTitle: (v) => { patchPayload.metaTitle = v; },
+      metaDescription: (v) => { patchPayload.metaDescription = v; },
+      keywords: (v) => { patchPayload.keywords = v; },
+    };
+
+    Object.keys(fieldMap).forEach((ctrlName) => {
+      const ctrl = this.editProductForm.get(ctrlName);
+      if (ctrl && ctrl.dirty) {
+        fieldMap[ctrlName](ctrl.value);
+      }
+    });
+
+    if (this.selectedSizes.length > 0) {
+      patchPayload.selectedSizes = this.selectedSizes;
+      patchPayload.sizeStockMapping = this.selectedSizes.reduce((mapping, size) => {
+        mapping[size] = this.sizeStockMapping[size] || 0;
+        return mapping;
+      }, {} as { [key: string]: number });
+      patchPayload.totalStock = this.getTotalStock();
+      patchPayload.stockQuantity = this.getTotalStock();
+    }
+
+    if (Object.keys(patchPayload).length === 0) {
+      this.toastr.info('No changes detected to update.');
+      return;
+    }
+
+    this.spinner.show();
+
+    this.productService.updateProduct(this.id, patchPayload).subscribe({
+      next: (response) => {
+        this.spinner.hide();
+        if (response?.updatedProduct || response?.message === 'Product updated successfully') {
+          this.toastr.success('Product updated successfully');
+          this.router.navigate(['/fashionflair/dashboard/products/view-products']);
+        } else {
+          this.toastr.error(response?.message || 'Error updating the product');
+        }
+      },
+      error: (error) => {
+        this.spinner.hide();
+        console.error('Error updating the product:', error);
+        this.toastr.error(error?.error?.message || 'Server error. Please try again later.');
+      }
+    });
   }
   
 }

@@ -15,6 +15,7 @@ import { takeUntil } from 'rxjs/operators';
 })
 export class HomePgCardsComponent implements OnInit, OnDestroy {
   @Input() categoryTypeId: number | null = null;
+  @Input() sellerId: number | null = null;
   private destroy$ = new Subject<void>();
 
   mainImage: string = '../../../assets/Images/No-Image.png';
@@ -27,7 +28,7 @@ export class HomePgCardsComponent implements OnInit, OnDestroy {
   noProducts: boolean = false;
   isLoading: boolean = true;
   searchQuery: string = '';
-
+  private readonly imageBaseUrl = 'http://localhost:5000';
   @Input() selectedProduct: { id: number; addedToCart: boolean } = { id: 0, addedToCart: false };
   selectedProductOffer: any;
   id: number = 0;
@@ -40,10 +41,9 @@ export class HomePgCardsComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['categoryTypeId'] && !changes['categoryTypeId'].firstChange) {
-      const catId = changes['categoryTypeId'].currentValue;
-      if (catId) {
-        this.fetchProducts(catId);
+    if ((changes['categoryTypeId'] && !changes['categoryTypeId'].firstChange) || (changes['sellerId'] && !changes['sellerId'].firstChange)) {
+      if (this.categoryTypeId) {
+        this.fetchProducts(this.categoryTypeId);
       } else {
         this.fetchAllProducts();
       }
@@ -68,7 +68,7 @@ export class HomePgCardsComponent implements OnInit, OnDestroy {
 
   fetchAllProducts(): void {
     this.isLoading = true;
-    this.productService.getAllProductDetails().subscribe({
+    this.productService.getAllProductDetails(this.sellerId).subscribe({
       next: (response) => {
         this.isLoading = false;
         const list = response?.data ?? response ?? [];
@@ -98,7 +98,10 @@ export class HomePgCardsComponent implements OnInit, OnDestroy {
       next: (response) => {
         this.isLoading = false;
         const list = response?.data ?? response ?? [];
-        this.allProducts = Array.isArray(list) ? list : [];
+        const rawList = Array.isArray(list) ? list : [];
+        this.allProducts = this.sellerId
+          ? rawList.filter((p: any) => Number(p.sellerId) === Number(this.sellerId))
+          : rawList;
 
         this.allProducts.forEach((product) => {
           product.displayImage = this.getFirstImage(product);
@@ -157,7 +160,7 @@ export class HomePgCardsComponent implements OnInit, OnDestroy {
     }
 
     if (image.imageUrl) {
-      return `http://localhost:5000${image.imageUrl}`;
+      return `${this.imageBaseUrl}${image.imageUrl}`;
     }
 
     return '../../assets/Images/No-Image.png';
@@ -173,28 +176,24 @@ export class HomePgCardsComponent implements OnInit, OnDestroy {
   }
 
   addToCart(productId: string) {
-    const guestUserId = sessionStorage.getItem('guestUserId');
-    if (!guestUserId) {
-      this.toastr.error('Session initializing. Please try again.');
-      return;
-    }
+    const guestUserId = sessionStorage.getItem('guestUserId') || '';
 
     this.cartService.addToCart(productId, guestUserId).subscribe({
       next: (response) => {
         if (response.itemAddedSuccess) {
           this.toastr.success('Added to your bag!');
-          this.cartService.updateCartCountFromServer(guestUserId);
+          this.cartService.updateCartCountForActiveUser();
         } else if (response.itemAlreadyExist) {
           this.toastr.warning('Product already in cart.');
         } else if (response.itemAlreadySaved) {
           this.toastr.info('Product already saved for later.');
         } else {
-          this.toastr.error('Error adding to cart.');
+          this.toastr.error(response?.message || 'Error adding to cart.');
         }
       },
       error: (err) => {
         console.error('Add to cart error:', err);
-        this.toastr.error('Something went wrong.');
+        this.toastr.error(err?.error?.message || 'Something went wrong.');
       }
     });
   }

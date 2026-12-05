@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { FormGroup } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { CategoryService } from 'src/Services/category.service';
 
@@ -12,16 +12,17 @@ import { CategoryService } from 'src/Services/category.service';
 export class MainCategoryGridComponent implements OnInit {
   mainCategoryForm!: FormGroup;
   selectedCategory: any;
-  allCategories: any[] = [];
   mainCategories: any[] = [];
   showConfirmDialog = false;
   categoryToDelete: number | null = null;
-  noMainCategory: boolean = true;
+  noMainCategory: boolean = false;
+  isLoading: boolean = false;
 
   searchTerm: string = '';
   pageSize: number = 7;
   currentPage: number = 1;
   totalPages: number = 1;
+  totalRecords: number = 0;
 
   constructor(
     private router: Router,
@@ -42,39 +43,33 @@ export class MainCategoryGridComponent implements OnInit {
   }
 
   loadMainCategories(): void {
-    this.categoryService.getMainCategories(0, 1000).subscribe(
-      (res) => {
-        this.allCategories = Array.isArray(res) ? res : (res.data || res.categories || []);
-        this.noMainCategory = this.allCategories.length === 0;
-        this.currentPage = 1;
-        this.applyFilter();
+    this.isLoading = true;
+    this.categoryService.getMainCategoriesPaginated(this.currentPage, this.pageSize, this.searchTerm).subscribe({
+      next: (res) => {
+        this.isLoading = false;
+        this.mainCategories = Array.isArray(res) ? res : (res?.data || res?.categories || []);
+        if (res?.pagination) {
+          this.currentPage = res.pagination.currentPage;
+          this.totalPages = res.pagination.totalPages;
+          this.totalRecords = res.pagination.totalRecords;
+        } else {
+          this.totalRecords = res?.total ?? this.mainCategories.length;
+          this.totalPages = Math.max(1, Math.ceil(this.totalRecords / this.pageSize));
+        }
+        this.noMainCategory = this.mainCategories.length === 0;
       },
-      (error) => {
+      error: (error) => {
+        this.isLoading = false;
+        this.mainCategories = [];
         this.noMainCategory = true;
         console.error('Error fetching categories', error);
       }
-    );
-  }
-
-  applyFilter(): void {
-    const term = this.searchTerm.trim().toLowerCase();
-    const filtered = term
-      ? this.allCategories.filter(
-          (c) =>
-            c.categoryName?.toLowerCase().includes(term) ||
-            c.description?.toLowerCase().includes(term)
-        )
-      : this.allCategories;
-    this.totalPages = Math.max(1, Math.ceil(filtered.length / this.pageSize));
-    if (this.currentPage > this.totalPages) this.currentPage = this.totalPages;
-    const start = (this.currentPage - 1) * this.pageSize;
-    this.mainCategories = filtered.slice(start, start + this.pageSize);
-    this.noMainCategory = filtered.length === 0;
+    });
   }
 
   onSearch(): void {
     this.currentPage = 1;
-    this.applyFilter();
+    this.loadMainCategories();
   }
 
   get pageNumbers(): number[] {
@@ -86,9 +81,9 @@ export class MainCategoryGridComponent implements OnInit {
   }
 
   goToPage(page: number): void {
-    if (page < 1 || page > this.totalPages) return;
+    if (page < 1 || page > this.totalPages || page === this.currentPage) return;
     this.currentPage = page;
-    this.applyFilter();
+    this.loadMainCategories();
   }
 
   navigateToEditCategory(categoryId: number): void {
@@ -118,18 +113,18 @@ export class MainCategoryGridComponent implements OnInit {
   }
 
   deleteCategory(categoryId: number): void {
-    this.categoryService.deleteMainCategory(categoryId).subscribe(
-      (response) => {
-        this.allCategories = this.allCategories.filter(
-          (category) => category.categoryId !== categoryId
-        );
-        this.applyFilter();
+    this.categoryService.deleteMainCategory(categoryId).subscribe({
+      next: () => {
         this.toastr.success('Main category and its subcategories successfully deleted');
+        if (this.mainCategories.length === 1 && this.currentPage > 1) {
+          this.currentPage--;
+        }
+        this.loadMainCategories();
       },
-      (error) => {
+      error: (error) => {
         console.error('Error deleting category', error);
-        this.toastr.error('Failed to delete the category.');
+        this.toastr.error(error?.error?.message || 'Failed to delete the category.');
       }
-    );
+    });
   }
 }

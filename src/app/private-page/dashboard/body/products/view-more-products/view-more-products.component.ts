@@ -1,4 +1,5 @@
-import { Component, ElementRef, OnDestroy, OnInit, SimpleChanges, ViewChild } from '@angular/core';
+import { Location } from '@angular/common';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -32,37 +33,23 @@ export class ViewMoreProductsComponent implements OnInit, OnDestroy {
   selectedImage: any;
   productOfferForm!: FormGroup;
   noProductOffer: boolean = false;
-  mainImage: string = ''; 
+  mainImage: string = '../../../assets/Images/No-Image.png';
+  isLoading: boolean = false;
+  loadError: string = '';
+  private readonly imageBaseUrl = 'http://localhost:5000';
 
   @ViewChild('imageModal') imageModal!: ElementRef;
-  
-  
-
 
   constructor(
-    private fb: FormBuilder, 
+    private fb: FormBuilder,
     private toastr: ToastrService,
-    public productService:ProductService,
-    public categoryService:CategoryService,
+    public productService: ProductService,
+    public categoryService: CategoryService,
     private router: Router,
     private route: ActivatedRoute,
-    private spinner: NgxSpinnerService) 
-    {
-      // this.productImageForm = this.fb.group(
-      //   this.imageNames.reduce(
-      //     (acc, name) => ({
-      //       ...acc,
-      //       [name]: ['',]
-      //     }),
-      //     {}
-      //   )
-      // );
-  
-      // // Add file upload controls dynamically
-      // this.imageFiles.forEach(file => {
-      //   this.productImageForm.addControl(file, this.fb.control('',));
-      // });
-    }
+    private location: Location,
+    private spinner: NgxSpinnerService
+  ) {}
 
     // ngOnChanges(changes: SimpleChanges): void {
     //   if (changes['selectedProduct'] && this.selectedProduct) {
@@ -101,31 +88,53 @@ export class ViewMoreProductsComponent implements OnInit, OnDestroy {
 
     });
 
-    // Check route param first if provided, otherwise subscribe to dynamic productId
     const routeProductId = Number(this.route.snapshot.paramMap.get('id'));
     if (routeProductId && routeProductId > 0) {
       this.productService.productId.next(routeProductId);
     }
+
+    this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
+      const pId = Number(params.get('id'));
+      if (pId > 0) {
+        this.productService.productId.next(pId);
+      }
+    });
 
     this.productService.productId
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (productId) => {
           this.id = Number(productId) || 0;
-          console.log('Dynamic Product ID:', this.id);
-
           if (this.id > 0) {
             this.loadProductById();
             this.getProductImage();
             this.loadProductOfferById();
           } else {
-            console.warn('No valid product ID available.');
+            this.loadError = 'No product selected. Choose a product from your catalog.';
           }
         },
         error: (error) => {
           console.error('Error reading dynamic product ID:', error);
         }
       });
+  }
+
+  goBack(): void {
+    if (window.history.length > 1) {
+      this.location.back();
+    } else {
+      this.router.navigate(['/fashionflair/dashboard/products/view-products']);
+    }
+  }
+
+  get shippingInfo(): any {
+    const s = this.selectedProduct?.shippingInformation;
+    return Array.isArray(s) ? (s[0] || null) : (s || null);
+  }
+
+  get seoInfo(): any {
+    const s = this.selectedProduct?.seoInformation;
+    return Array.isArray(s) ? (s[0] || null) : (s || null);
   }
 
   ngOnDestroy(): void {
@@ -209,66 +218,65 @@ loadProductById(): void {
   }
 
   if (!this.id || this.id <= 0) {
+    this.loadError = 'Product ID is missing.';
     return;
   }
 
+  this.isLoading = true;
+  this.loadError = '';
   this.spinner.show();
 
   this.productService.getProductById(this.id).subscribe({
     next: (response) => {
       this.spinner.hide();
+      this.isLoading = false;
 
-      const product = response.data;
+      const product = response?.data ?? response;
+      if (!product || !product.productId) {
+        this.loadError = 'Unable to load product details.';
+        return;
+      }
 
-this.selectedProduct = product;
+      this.selectedProduct = product;
 
-// Get images
-this.getProductImages = product.productImages || [];
+      this.getProductImages = product.productImages || [];
 
-if (this.getProductImages.length > 0) {
-  this.mainImage = this.getImageSource(this.getProductImages[0]);
-  this.selectedImage = this.mainImage;
-  this.noImagesFound = !this.mainImage;
-} else {
-  this.noImagesFound = true;
-  this.mainImage = '../../../assets/Images/no-image-available.png';
-}
+      if (this.getProductImages.length > 0) {
+        this.mainImage = this.getImageSource(this.getProductImages[0]) || '../../../assets/Images/No-Image.png';
+        this.selectedImage = this.mainImage;
+        this.noImagesFound = this.getProductImages.length === 0;
+      } else {
+        this.noImagesFound = true;
+        this.mainImage = '../../../assets/Images/No-Image.png';
+      }
 
-      console.log('Loaded Product Images:', this.getProductImages);
-
-      // Load product offers
       const offers = product.productOffers || [];
+      const activeOffer = offers.find((o: any) => o.isActive !== false && (!o.endDate || new Date(o.endDate) >= new Date())) || offers[0];
 
-      if (offers.length > 0) {
-        const offer = offers[0];
-
+      if (activeOffer) {
         this.selectedProductOffer = {
-          productOffer: offer,
-          status: this.getOfferStatus(offer.endDate)
+          productOffer: activeOffer,
+          status: this.getOfferStatus(activeOffer.endDate)
         };
-
         this.noProductOffer = false;
       } else {
         this.selectedProductOffer = null;
         this.noProductOffer = true;
       }
-
-      console.log('Loaded Product Offer:', this.selectedProductOffer);
     },
 
     error: (error) => {
       this.spinner.hide();
+      this.isLoading = false;
+      this.loadError = error?.error?.message || 'Failed to load product details.';
       console.error('Error fetching product:', error);
     }
   });
 }
 
-// Convert API image data into a displayable image URL
-
 getImageSource(image: any): string {
   const buffer = image?.images;
 
-  // Handle Node.js Buffer JSON response
   if (
     buffer?.type === 'Buffer' &&
     Array.isArray(buffer.data) &&
@@ -276,27 +284,23 @@ getImageSource(image: any): string {
   ) {
     const bytes = buffer.data;
     let binary = '';
-
-    // Convert bytes in chunks to avoid call stack errors
     const chunkSize = 8192;
-
     for (let i = 0; i < bytes.length; i += chunkSize) {
-      binary += String.fromCharCode(
-        ...bytes.slice(i, i + chunkSize)
-      );
+      binary += String.fromCharCode(...bytes.slice(i, i + chunkSize));
     }
-
-    const base64 = btoa(binary);
-
-    return `data:image/jpeg;base64,${base64}`;
+    return `data:image/jpeg;base64,${btoa(binary)}`;
   }
 
-  // Handle Base64 string response
   if (typeof buffer === 'string' && buffer.length > 0) {
-    return `data:image/jpeg;base64,${buffer}`;
+    return buffer.startsWith('data:image/') ? buffer : `data:image/jpeg;base64,${buffer}`;
   }
 
-  console.error('Invalid image Buffer:', image);
+  if (image?.imageUrl) {
+    return image.imageUrl.startsWith('http')
+      ? image.imageUrl
+      : `${this.imageBaseUrl}${image.imageUrl.startsWith('/') ? '' : '/'}${image.imageUrl}`;
+  }
+
   return '';
 }
 
@@ -356,28 +360,12 @@ getOfferStatus(endDate: string): string {
     this.productService.getProductOfferById(this.id).subscribe({
       next: (response) => {
         this.spinner.hide();
-        console.log('Product Offer API Response:', response);
-        // Backend returns { message: "Product offer retrieved successfully.", productOffer: {...} }
-        // Template expects selectedProductOffer.productOffer.* and selectedProductOffer.status
-        if (response && response.data.productOffer) {
-          let offerStatus = response.status || '';
-          if (!offerStatus && response.data.productOffer.endDate) {
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            const endDate = new Date(response.data.productOffer.endDate);
-            endDate.setHours(0, 0, 0, 0);
-            const diffDays = Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-            if (diffDays > 0) {
-              offerStatus = `Expires in ${diffDays} day(s)`;
-            } else if (diffDays === 0) {
-              offerStatus = 'Expires today';
-            } else {
-              offerStatus = `Expired ${Math.abs(diffDays)} day(s) ago`;
-            }
-          }
+        const productOffer = response?.data?.productOffer ?? response?.productOffer ?? null;
+        if (productOffer) {
+          const offerStatus = response?.status || this.getOfferStatus(productOffer.endDate);
           this.selectedProductOffer = {
             ...response,
-            productOffer: response.data.productOffer,
+            productOffer,
             status: offerStatus
           };
           this.noProductOffer = false;

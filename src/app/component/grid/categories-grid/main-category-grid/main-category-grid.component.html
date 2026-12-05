@@ -74,9 +74,9 @@
     </table>
   </div>
 
-  <div class="pagination-wrapper" *ngIf="totalPages > 1">
-    <span class="page-info">Page {{ currentPage }} of {{ totalPages }}</span>
-    <ul class="pagination-list">
+  <div class="pagination-wrapper" *ngIf="totalRecords > 0">
+    <span class="page-info">Page {{ currentPage }} of {{ totalPages }} ({{ totalRecords }} categories)</span>
+    <ul class="pagination-list" *ngIf="totalPages > 1">
       <li>
         <button type="button" class="page-btn" (click)="goToPage(1)" [disabled]="currentPage === 1" title="First">&laquo;</button>
       </li>

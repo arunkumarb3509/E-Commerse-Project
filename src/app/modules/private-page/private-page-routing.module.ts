@@ -17,6 +17,8 @@ import { ProductOffersComponent } from 'src/app/private-page/dashboard/body/prod
 import { ViewMoreProductsComponent } from 'src/app/private-page/dashboard/body/products/view-more-products/view-more-products.component';
 import { ViewProductsComponent } from 'src/app/private-page/dashboard/body/products/view-products/view-products.component';
 import { WelcomeSellerComponent } from 'src/app/private-page/dashboard/body/welcome-seller/welcome-seller.component';
+import { SellerOrdersComponent } from 'src/app/private-page/dashboard/body/seller-orders/seller-orders.component';
+import { SellerOffersComponent } from 'src/app/private-page/dashboard/body/seller-offers/seller-offers.component';
 import { DashboardComponent } from 'src/app/private-page/dashboard/dashboard.component';
 
 const privatePageRoutes: Routes = [
@@ -55,6 +57,11 @@ const privatePageRoutes: Routes = [
       {
         path: 'dashboard/welcome',
         component: WelcomeSellerComponent,
+        data: { roles: ['seller'] },
+      },
+      {
+        path: 'dashboard/orders',
+        component: SellerOrdersComponent,
         data: { roles: ['seller'] },
       },
       {
@@ -98,7 +105,17 @@ const privatePageRoutes: Routes = [
         data: { roles: ['seller'] },
       },
       {
+        path: 'dashboard/products/edit-products/:id',
+        component: ViewProductsComponent,
+        data: { roles: ['seller'] },
+      },
+      {
         path: 'dashboard/products/view/products-details',
+        component: ViewMoreProductsComponent,
+        data: { roles: ['seller'] },
+      },
+      {
+        path: 'dashboard/products/view/products-details/:id',
         component: ViewMoreProductsComponent,
         data: { roles: ['seller'] },
       },
@@ -108,8 +125,23 @@ const privatePageRoutes: Routes = [
         data: { roles: ['seller'] },
       },
       {
+        path: 'dashboard/products/create-product-images/:id',
+        component: ProductImagesComponent,
+        data: { roles: ['seller'] },
+      },
+      {
         path: 'dashboard/products/create-product-offers',
         component: ProductOffersComponent,
+        data: { roles: ['seller'] },
+      },
+      {
+        path: 'dashboard/products/create-product-offers/:id',
+        component: ProductOffersComponent,
+        data: { roles: ['seller'] },
+      },
+      {
+        path: 'dashboard/products/offers',
+        component: SellerOffersComponent,
         data: { roles: ['seller'] },
       },
     ],

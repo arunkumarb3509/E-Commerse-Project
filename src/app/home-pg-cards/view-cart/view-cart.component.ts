@@ -3,6 +3,7 @@ import * as CryptoJS from 'crypto-js';
 import { Component, OnInit } from '@angular/core';
 import { CartService } from 'src/Services/cart.service';
 import { ProductService } from 'src/Services/product.service';
+import { UserLoginService } from 'src/Services/user-login.service';
 import { ToastrService } from 'ngx-toastr';
 import { Router } from '@angular/router';
 
@@ -27,9 +28,15 @@ export class ViewCartComponent implements OnInit {
   deliveryCharge = 0; // assuming it's free
   finalAmount = 0;
   savedAmount = 0;
-
-  constructor(private cartService: CartService, private productService: ProductService,
-    private toastr: ToastrService,private router: Router) {}
+  private readonly imageBaseUrl = 'http://localhost:5000';
+  
+  constructor(
+    private cartService: CartService,
+    private productService: ProductService,
+    private userLoginService: UserLoginService,
+    private toastr: ToastrService,
+    private router: Router
+  ) {}
 
   ngOnInit() {
     this.getCartItems();
@@ -47,8 +54,13 @@ calculatePriceDetails(): void {
 
     const originalPrice = Number(product?.price) || 0;
     const quantity = Number(item.quantity) || 1;
+    const now = new Date();
 
-    const offer = product?.productOffers?.[0];
+    const offer = (product?.productOffers || []).find((o: any) =>
+      o.isActive !== false &&
+      (!o.startDate || new Date(o.startDate) <= now) &&
+      (!o.endDate || new Date(o.endDate) >= now)
+    );
     const offerPrice = Number(offer?.discountPrice);
 
     const discountedPrice =
@@ -84,6 +96,16 @@ calculatePriceDetails(): void {
 }
   
   placeOrder(): void {
+    if (!this.cartItems.length) {
+      this.toastr.warning('Your cart is empty.');
+      return;
+    }
+
+    if (this.userLoginService.isLoggedInCustomer()) {
+      this.router.navigate(['/fashionflair/dashboard/customer-product']);
+      return;
+    }
+
     const orderData = {
       cartItems: this.cartItems,
       cartCount: this.cartCount,
@@ -95,44 +117,50 @@ calculatePriceDetails(): void {
       savedAmount: this.savedAmount
     };
   
-    // Encrypt the data (Use a more secure secret key in production)
-    const secretKey = 'mySecretKey123'; // Ideally store this securely
+    const secretKey = 'mySecretKey123';
     const ciphertext = CryptoJS.AES.encrypt(JSON.stringify(orderData), secretKey).toString();
   
-    // Pass encrypted data as query param
     this.router.navigate(['/customer-signIn'], { queryParams: { data: ciphertext } });
   }
   
 
  getCartItems(): void {
-  const guestUserId = sessionStorage.getItem('guestUserId');
+  const isLoggedInCustomer = this.userLoginService.isLoggedInCustomer();
+  const customerId = this.userLoginService.getUserId();
+  const guestUserId = sessionStorage.getItem('guestUserId') || 'guest';
 
-  if (!guestUserId) {
-    this.cartItems = [];
-    this.calculatePriceDetails();
+  if (isLoggedInCustomer && customerId > 0) {
+    this.cartService.getCustomerCart(customerId).subscribe({
+      next: (response: any) => {
+        const items = response?.getAddToCartItem || [];
+        this.cartItems = items.map((item: any) => ({
+          ...item,
+          quantity: Number(item.quantity) || 1,
+          product: this.prepareProduct(item.product)
+        }));
+        this.calculatePriceDetails();
+        this.cartService.updateCartCountForActiveUser();
+      },
+      error: (error) => {
+        console.error('Error fetching customer cart items:', error);
+        this.cartItems = [];
+        this.calculatePriceDetails();
+      }
+    });
     return;
   }
 
   this.cartService.getCartItemsByCustomer(guestUserId).subscribe({
     next: (response: any) => {
-      console.log('Cart API Response:', response);
-
       const items = response?.cartItems || [];
-
       this.cartItems = items.map((item: any) => ({
         ...item,
         quantity: Number(item.quantity) || 1,
-
-        // Actual API response contains product as an object
         product: this.prepareProduct(item.product)
       }));
-
-      console.log('Mapped cart items:', this.cartItems);
-
       this.calculatePriceDetails();
-      this.cartService.updateCartCountFromServer(guestUserId);
+      this.cartService.updateCartCountForActiveUser();
     },
-
     error: (error) => {
       console.error('Error fetching cart items:', error);
       this.cartItems = [];
@@ -185,7 +213,7 @@ prepareProduct(product: any): any {
 
     displayImage = imageUrl.startsWith('http')
       ? imageUrl
-      : `http://localhost:5000${imageUrl.startsWith('/') ? '' : '/'}${imageUrl}`;
+      : `${this.imageBaseUrl}${imageUrl.startsWith('/') ? '' : '/'}${imageUrl}`;
   }
 
   return {
@@ -238,12 +266,23 @@ prepareProduct(product: any): any {
   
   increaseQuantity(index: number): void {
   const item = this.cartItems[index];
+  if (!item) return;
 
   const stock = Number(item.product?.stockQuantity) || 0;
+  const nextQty = (Number(item.quantity) || 1) + 1;
 
-  if (item.quantity < stock) {
-    item.quantity++;
-    this.calculatePriceDetails();
+  if (nextQty <= stock) {
+    const guestUserId = sessionStorage.getItem('guestUserId') || '';
+    this.cartService.updateCartQuantity(item.productId || item.product?.productId, nextQty, guestUserId, item.selectedSize).subscribe({
+      next: () => {
+        item.quantity = nextQty;
+        this.calculatePriceDetails();
+        this.cartService.updateCartCountForActiveUser();
+      },
+      error: (err) => {
+        this.toastr.error(err?.error?.message || 'Unable to update quantity.');
+      }
+    });
   } else {
     this.toastr.error(
       `Stock Limit Reached. Only ${stock} items available!`
@@ -253,28 +292,35 @@ prepareProduct(product: any): any {
 
 decreaseQuantity(index: number): void {
   const item = this.cartItems[index];
+  if (!item) return;
 
-  if (item.quantity > 1) {
-    item.quantity--;
-    this.calculatePriceDetails();
+  const currentQty = Number(item.quantity) || 1;
+  if (currentQty > 1) {
+    const nextQty = currentQty - 1;
+    const guestUserId = sessionStorage.getItem('guestUserId') || '';
+    this.cartService.updateCartQuantity(item.productId || item.product?.productId, nextQty, guestUserId, item.selectedSize).subscribe({
+      next: () => {
+        item.quantity = nextQty;
+        this.calculatePriceDetails();
+        this.cartService.updateCartCountForActiveUser();
+      },
+      error: (err) => {
+        this.toastr.error(err?.error?.message || 'Unable to update quantity.');
+      }
+    });
   }
 }
   
   
   removeItem(productId: string): void {
-    const guestUserId = sessionStorage.getItem('guestUserId');
-    if (!guestUserId) {
-      this.toastr.error("Guest User ID not found. Please refresh the page.");
-      return;
-    }
-    this.cartService.removeItemFromCart(productId).subscribe(
+    const guestUserId = sessionStorage.getItem('guestUserId') || '';
+    this.cartService.removeItemFromCart(productId, guestUserId).subscribe(
       (response) => {
         if (response.itemRemovedSuccess) {
-          this.cartService.updateCartCountFromServer(guestUserId);
+          this.cartService.updateCartCountForActiveUser();
           this.toastr.success('Item removed successfully');
-          this.getCartItems(); // Refresh the cart after deletion
-           this.getSavedItems();
-           
+          this.getCartItems();
+          this.getSavedItems();
         } else {
           this.toastr.error('Error removing item from cart', 'Error');
         }
@@ -383,20 +429,14 @@ decreaseQuantity(index: number): void {
   
   
   removeSavedItem(productId: string): void {
-    alert("removeSavedItem called with productId 111: " + productId);
-    const guestUserId = sessionStorage.getItem('guestUserId');
-    if (!guestUserId) {
-      this.toastr.error("Guest User ID not found. Please refresh the page.");
-      return;
-    }
-
-    this.cartService.removeSavedItemFromCart(productId).subscribe(
+    const guestUserId = sessionStorage.getItem('guestUserId') || '';
+    this.cartService.removeSavedItemFromCart(productId, guestUserId).subscribe(
       (response) => {
         if (response.itemRemovedSuccess) {
           this.toastr.success('Item removed successfully');
-          this.getCartItems(); // Refresh the cart after deletion
+          this.getCartItems();
           this.getSavedItems();
-          this.cartService.updateCartCountFromServer(guestUserId); 
+          this.cartService.updateCartCountForActiveUser();
         } else {
           this.toastr.error('Error removing item from cart', 'Error');
         }

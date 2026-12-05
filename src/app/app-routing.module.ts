@@ -13,8 +13,9 @@ import { ViewCartComponent } from './home-pg-cards/view-cart/view-cart.component
 
 
 const routes: Routes = [
-    //  {path :'',redirectTo:'customer-signIn',pathMatch:'full'},
   { path: '', component: CarouselComponent },
+  { path: 'store', component: CarouselComponent },
+  { path: 'store/:sellerId', component: CarouselComponent },
   {path:'sign-up',component:SignUpComponent},
   {path:'customer-signup',component:CustomerSignupComponent},
   {path:'customer-signIn',component:CustomerSignInComponent},

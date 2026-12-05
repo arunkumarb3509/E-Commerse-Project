@@ -5,6 +5,7 @@ import { SignIn } from '../../../../Model/signIn';
 import { HttpClient } from '@angular/common/http';
 import { CustomerService } from 'src/Services/customer.service';
 import { UserLoginService } from 'src/Services/user-login.service';
+import { CartService } from 'src/Services/cart.service';
 import * as CryptoJS from 'crypto-js';
 import { ToastrService } from 'ngx-toastr';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -43,6 +44,7 @@ export class CustomerSignInComponent implements OnInit {
   constructor(
     public customerService: CustomerService,
     private userLoginService: UserLoginService,
+    private cartService: CartService,
     private http: HttpClient,
     private router: Router,
     private fb: FormBuilder,
@@ -105,7 +107,7 @@ export class CustomerSignInComponent implements OnInit {
   handleLogin(response: any) {
   console.log("Google JWT Token:", response.credential);
 
-  fetch("http://localhost:3000/auth/google", {
+  fetch("http://localhost:5000/auth/google", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ token: response.credential })
@@ -114,12 +116,25 @@ export class CustomerSignInComponent implements OnInit {
   .then(data => {
     console.log("User Data:", data);
     this.user = data;
-    // store JWT and user info here
-    localStorage.setItem('jwt', data.token);
-    localStorage.setItem('userId', data.user.userId);
-    localStorage.setItem('UserType', data.user.customerType);
+    this.userLoginService.clearSessionState();
+    this.userLoginService.setSession(data.token, data.user);
+    const guestUserId = sessionStorage.getItem('guestUserId') || '';
+    if (guestUserId && (data.user?.customerType || '').toLowerCase() === 'customer') {
+      this.cartService.migrateGuestCart(guestUserId).subscribe({
+        next: () => this.cartService.updateCartCountForActiveUser(),
+        error: () => this.cartService.updateCartCountForActiveUser()
+      });
+    } else {
+      this.cartService.updateCartCountForActiveUser();
+    }
     this.toastr.success("Google SignIn Successful!");
-    setTimeout(()=> window.location.href = '', 2000);
+    setTimeout(() => {
+      if (this.hasPendingCheckout) {
+        this.router.navigate(['/fashionflair/dashboard/customer-product']);
+      } else {
+        this.router.navigate(['/']);
+      }
+    }, 800);
   });
 }
 
@@ -334,14 +349,8 @@ onKeyDown(event: KeyboardEvent, index: number): void {
 
             // Clear any previous user's cached state before saving new session
             this.userLoginService.clearSessionState();
-
-            localStorage.setItem('jwt', response.token);
-            localStorage.setItem('authToken', response.token);
-            localStorage.setItem('UserType', response.user.customerType);
-            localStorage.setItem('userId', String(response.user.id));
-            if (response.user.email) {
-              localStorage.setItem('userEmail', response.user.email);
-            }
+            this.userLoginService.setSession(response.token, response.user);
+            this.cartService.updateCartCountForActiveUser();
 
             this.toastr.success('Sign in successful! Redirecting...');
 

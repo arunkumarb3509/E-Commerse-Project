@@ -11,7 +11,8 @@ export class SideBarComponent implements OnInit {
   routerName = 'dashboard';
   isSidebarActive = false;
   userType: string | null = null;
-activeDropdown: string | null = null;
+  activeDropdown: string | null = null;
+  sellerStoreRoute: any[] = ['/store'];
 
   constructor(
     private router: Router,
@@ -26,6 +27,10 @@ activeDropdown: string | null = null;
     // Check initial window size and close sidebar if below 768px
     this.checkWindowSize();
     const loggedInUserType = localStorage.getItem('UserType');
+    const sellerId = this.userLoginService.getUserId();
+    if (sellerId > 0) {
+      this.sellerStoreRoute = ['/store', sellerId];
+    }
     
     if (loggedInUserType) {
       this.userType = loggedInUserType; 

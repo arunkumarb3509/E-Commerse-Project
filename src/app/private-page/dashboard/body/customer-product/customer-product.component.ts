@@ -142,17 +142,19 @@ export class CustomerProductComponent implements OnInit {
             return;
           }
 
+          const primaryAddr = user.UserAddress?.[0];
           this.checkoutForm.patchValue({
-
             fullName:
               user.fullName ||
               user.name ||
+              [user.firstName, user.lastName].filter(Boolean).join(' ') ||
               '',
-
             phone: user.phone || '',
-
-            email: user.email || ''
-
+            email: user.email || '',
+            addressLine1: primaryAddr?.address || '',
+            city: primaryAddr?.city || '',
+            state: primaryAddr?.state || '',
+            pincode: primaryAddr?.zipCode || ''
           });
 
         },
@@ -233,6 +235,7 @@ export class CustomerProductComponent implements OnInit {
             .filter((item: any) => item !== null);
 
           this.calculatePriceDetails();
+          this.cartService.updateCartCountForActiveUser();
 
         },
 
@@ -246,10 +249,11 @@ export class CustomerProductComponent implements OnInit {
           this.customerProducts = [];
 
           this.calculatePriceDetails();
-
-          this.toastr.error(
-            'Failed to load your cart items.'
-          );
+          if (error?.status !== 404) {
+            this.toastr.error(
+              'Failed to load your cart items.'
+            );
+          }
 
         }
 
@@ -393,6 +397,7 @@ export class CustomerProductComponent implements OnInit {
         Number(offer.discountPrice);
 
       return (
+        offer.isActive !== false &&
         startValid &&
         endValid &&
         expiryValid &&
@@ -487,21 +492,25 @@ export class CustomerProductComponent implements OnInit {
       Number(item.quantity) || 1;
 
     if (currentQuantity < stock) {
-
-      item.quantity = currentQuantity + 1;
-
-      this.calculatePriceDetails();
-
+      const nextQty = currentQuantity + 1;
+      const guestUserId = sessionStorage.getItem('guestUserId') || '';
+      const prodId = item.productId || item.product?.productId;
+      this.cartService.updateCartQuantity(prodId, nextQty, guestUserId, item.selectedSize).subscribe({
+        next: () => {
+          item.quantity = nextQty;
+          this.calculatePriceDetails();
+          this.cartService.updateCartCountForActiveUser();
+        },
+        error: (err) => {
+          this.toastr.warning(err?.error?.message || 'Could not update quantity.');
+        }
+      });
     } else {
-
       this.toastr.warning(
-
         stock > 0
           ? `Only ${stock} items are available.`
           : 'This product is currently out of stock.'
-
       );
-
     }
 
   }
@@ -518,11 +527,19 @@ export class CustomerProductComponent implements OnInit {
       Number(item.quantity) || 1;
 
     if (currentQuantity > 1) {
-
-      item.quantity = currentQuantity - 1;
-
-      this.calculatePriceDetails();
-
+      const nextQty = currentQuantity - 1;
+      const guestUserId = sessionStorage.getItem('guestUserId') || '';
+      const prodId = item.productId || item.product?.productId;
+      this.cartService.updateCartQuantity(prodId, nextQty, guestUserId, item.selectedSize).subscribe({
+        next: () => {
+          item.quantity = nextQty;
+          this.calculatePriceDetails();
+          this.cartService.updateCartCountForActiveUser();
+        },
+        error: (err) => {
+          this.toastr.warning(err?.error?.message || 'Could not update quantity.');
+        }
+      });
     }
 
   }
@@ -775,6 +792,8 @@ export class CustomerProductComponent implements OnInit {
 
         }
 
+        this.cartService.updateCartCountForActiveUser();
+
         this.toastr.success(
           'Your COD order has been placed successfully.'
         );
@@ -927,6 +946,8 @@ export class CustomerProductComponent implements OnInit {
               );
 
             }
+
+            this.cartService.updateCartCountForActiveUser();
 
             this.toastr.success(
               'Payment successful. Order confirmed!'

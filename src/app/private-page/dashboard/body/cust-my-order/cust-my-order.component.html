@@ -2,67 +2,119 @@
   <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
     <div>
       <h3 class="fw-bold mb-1">My Orders</h3>
-      <p class="text-muted small mb-0">Track and review your order history</p>
+      <p class="text-muted small mb-0">Track order history, payment status, and delivery details ({{ totalRecords }} total)</p>
     </div>
 
     <div class="d-flex gap-2 flex-wrap">
-      <select class="form-select" [(ngModel)]="filterStatus" style="min-width: 170px;">
+      <select class="form-select" [(ngModel)]="filterStatus" (change)="onFilterChange()" style="min-width: 170px;">
         <option value="">All Status</option>
-        <option>Order Placed</option>
-        <option>Order Confirmed</option>
-        <option>Packed</option>
-        <option>Shipped</option>
-        <option>Delivered</option>
+        <option value="PLACED">Placed</option>
+        <option value="CONFIRMED">Confirmed</option>
+        <option value="PACKED">Packed</option>
+        <option value="SHIPPED">Shipped</option>
+        <option value="DELIVERED">Delivered</option>
+        <option value="CANCELLED">Cancelled</option>
       </select>
 
       <input
         type="text"
         class="form-control"
         [(ngModel)]="searchText"
-        placeholder="Search by order ID..."
-        style="min-width: 220px;"
+        (keyup.enter)="onFilterChange()"
+        (input)="onFilterChange()"
+        placeholder="Search by Order ID..."
+        style="min-width: 210px;"
       />
     </div>
   </div>
 
   <div *ngIf="loading" class="app-card p-4">
-    <div class="app-skeleton mb-3" style="height: 60px;"></div>
-    <div class="app-skeleton mb-3" style="height: 60px;"></div>
-    <div class="app-skeleton" style="height: 60px;"></div>
+    <div class="app-skeleton mb-3" style="height: 80px;"></div>
+    <div class="app-skeleton mb-3" style="height: 80px;"></div>
+    <div class="app-skeleton" style="height: 80px;"></div>
   </div>
 
-  <div *ngIf="!loading && filteredOrders().length === 0" class="app-empty-state">
+  <div *ngIf="!loading && orders.length === 0" class="app-empty-state">
     <i class="bi bi-box-seam"></i>
     <h5>No orders found</h5>
     <p class="small mb-3">You haven't placed any orders matching this filter yet.</p>
     <a routerLink="/" class="btn-app-primary">Start Shopping</a>
   </div>
 
-  <div class="d-grid gap-3" *ngIf="!loading && filteredOrders().length > 0">
+  <div class="d-grid gap-3" *ngIf="!loading && orders.length > 0">
     <div
-      *ngFor="let order of filteredOrders()"
+      *ngFor="let order of orders"
       class="app-card p-3 p-md-4 ff-order-card"
-      (click)="viewOrder(order)"
     >
-      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 border-bottom pb-3 mb-3">
         <div>
-          <div class="fw-bold fs-6">Order #{{ order.orderId || order._id }}</div>
+          <div class="fw-bold fs-6">Order #{{ order.orderId }}</div>
           <div class="small text-muted">
-            Placed on {{ (order.createdAt || order.createdDate) | date:'medium' }}
+            Placed on {{ order.createdAt | date:'medium' }}
           </div>
-          <div class="small mt-1" *ngIf="order.items?.length">
-            {{ order.items.length }} item(s)
+          <div class="small text-muted mt-1" *ngIf="order.address">
+            <i class="bi bi-geo-alt me-1"></i>
+            {{ order.address.address }}, {{ order.address.city }}, {{ order.address.state }} — {{ order.address.zipCode }}
           </div>
         </div>
 
-        <div class="text-end">
-          <div class="fw-bold fs-5">₹{{ order.totalAmount }}</div>
-          <div class="d-flex gap-2 justify-content-end mt-1">
-            <span class="app-badge badge-info">{{ order.address?.paymentMethod || order.payment?.method || 'ORDER' }}</span>
-            <span class="app-badge badge-success">{{ order.status || 'Confirmed' }}</span>
+        <div class="text-md-end">
+          <div class="fw-bold fs-5">₹{{ order.totalAmount | number:'1.2-2' }}</div>
+          <div class="small text-success" *ngIf="order.discountAmount > 0">
+            Saved ₹{{ order.discountAmount | number:'1.2-2' }}
+          </div>
+          <div class="d-flex gap-2 justify-content-md-end flex-wrap mt-1">
+            <span class="app-badge badge-info">{{ order.paymentMethod || order.address?.paymentMethod || 'ONLINE' }} · {{ order.paymentStatus || 'PAID' }}</span>
+            <span
+              class="app-badge"
+              [ngClass]="order.orderStatus === 'CANCELLED' ? 'badge-danger' : 'badge-success'"
+            >
+              {{ order.orderStatus || 'PLACED' }}
+            </span>
           </div>
         </div>
       </div>
+
+      <!-- Product Thumbnails Summary -->
+      <div class="d-flex flex-wrap gap-3 mb-3" *ngIf="order.items?.length">
+        <div *ngFor="let item of order.items" class="d-flex align-items-center gap-2 border rounded-3 px-2 py-1 bg-light">
+          <img [src]="getItemThumbnail(item)" alt="" style="width:38px;height:38px;object-fit:cover;border-radius:6px;" />
+          <div class="small">
+            <div class="fw-semibold">{{ item.product?.productName || ('Product #' + item.productId) }}</div>
+            <div class="text-muted">Qty: {{ item.quantity }} · ₹{{ item.discountPrice || item.price | number:'1.2-2' }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-end gap-2 flex-wrap">
+        <button
+          *ngIf="order.orderStatus === 'PLACED' || order.orderStatus === 'CONFIRMED'"
+          type="button"
+          class="btn-app-outline btn-sm text-danger border-danger-subtle"
+          (click)="cancelOrder(order, $event)"
+        >
+          <i class="bi bi-x-circle me-1"></i> Cancel Order
+        </button>
+        <button type="button" class="btn-app-primary btn-sm" (click)="viewOrder(order)">
+          <i class="bi bi-eye me-1"></i> View Details
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backend Pagination Controls -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-4" *ngIf="totalPages > 1">
+    <span class="small text-muted">Page {{ currentPage }} of {{ totalPages }} ({{ totalRecords }} orders)</span>
+    <div class="btn-group">
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 1">Previous</button>
+      <button
+        *ngFor="let p of pageNumbers"
+        type="button"
+        class="btn btn-sm"
+        [ngClass]="p === currentPage ? 'btn-dark' : 'btn-outline-secondary'"
+        (click)="goToPage(p)"
+      >{{ p }}</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="goToPage(currentPage + 1)" [disabled]="currentPage === totalPages">Next</button>
     </div>
   </div>
 </div>

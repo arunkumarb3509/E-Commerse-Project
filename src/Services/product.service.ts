@@ -90,12 +90,35 @@ export class ProductService {
 
   }
 
-  getAllProductDetails(): Observable<any> {
+  getAllProductDetails(sellerId?: number | null): Observable<any> {
+    if (sellerId && sellerId > 0) {
+      return this.http.get<any>(`${this.environment.PRODUCT.GET_ALL_PRODUCT_DETAILS}?sellerId=${sellerId}`);
+    }
     return this.http.get<any>(this.environment.PRODUCT.GET_ALL_PRODUCT_DETAILS);
   }
 
-  getSellerProducts(): Observable<any> {
+  getPublicStorefront(sellerId: number): Observable<any> {
+    return this.http.get<any>(`http://localhost:5000/api/storefront/${sellerId}`);
+  }
+
+  getSellerProducts(params?: { page?: number; limit?: number; search?: string }): Observable<any> {
+    if (params && (params.page || params.limit || params.search)) {
+      const qs = new URLSearchParams();
+      if (params.page) qs.set('page', String(params.page));
+      if (params.limit) qs.set('limit', String(params.limit));
+      if (params.search?.trim()) qs.set('search', params.search.trim());
+      return this.http.get<any>(`${this.environment.PRODUCT.GET_SELLER_PRODUCTS}?${qs.toString()}`);
+    }
     return this.http.get<any>(this.environment.PRODUCT.GET_SELLER_PRODUCTS);
+  }
+
+  getSellerOffers(params?: { page?: number; limit?: number; search?: string }): Observable<any> {
+    const qs = new URLSearchParams();
+    if (params?.page) qs.set('page', String(params.page));
+    if (params?.limit) qs.set('limit', String(params.limit));
+    if (params?.search?.trim()) qs.set('search', params.search.trim());
+    const query = qs.toString() ? `?${qs.toString()}` : '';
+    return this.http.get<any>(`http://localhost:5000/api/seller/offers${query}`);
   }
 
   deleteProduct(productId: number): Observable<any> {
@@ -106,8 +129,18 @@ export class ProductService {
     return this.http.get<any>(this.environment.SELLER_DATA.GET_DASHBOARD);
   }
 
-  getSellerOrders(): Observable<any> {
-    return this.http.get<any>(this.environment.SELLER_DATA.GET_ORDERS);
+  getSellerOrders(params?: { page?: number; limit?: number; status?: string; search?: string }): Observable<any> {
+    const query = new URLSearchParams();
+    if (params?.page) query.set('page', String(params.page));
+    if (params?.limit) query.set('limit', String(params.limit));
+    if (params?.status) query.set('status', params.status);
+    if (params?.search) query.set('search', params.search);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.http.get<any>(`${this.environment.SELLER_DATA.GET_ORDERS}${qs}`);
+  }
+
+  updateSellerOrderStatus(orderId: number, status: string): Observable<any> {
+    return this.http.put<any>(`${this.environment.SELLER_DATA.GET_ORDERS}/${orderId}/status`, { status });
   }
 
   resetState(): void {
@@ -137,26 +170,33 @@ export class ProductService {
   }
 
     updateProduct(productId: number, updatedData: any): Observable<any> {
-    // const headers = this.getHeaders();
-    // return this.http.put<any>(`${this.updateProductUrl}/${productId}`, updatedData,{ headers });
-    return this.http.put<any>(this.environment.PRODUCT.UPDATE_PRODUCT_BY_ID + productId, updatedData);
-
+    return this.http.patch<any>(this.environment.PRODUCT.UPDATE_PRODUCT_BY_ID + productId, updatedData);
   }
 
 
   uploadProductImage(productId: number, formData: FormData): Observable<any> {
-    const headers = this.getHeaders();  // Headers include the token
-  
-   // Retrieve userId from localStorage and handle the case where userId may be null
-    const userId = localStorage.getItem('userId') || '';  // Provide a fallback value
-    
-    // Append the productId and userId to the FormData
-    formData.append('productId', productId.toString());
-    formData.append('userId', userId);
-    
-    // Make the POST request with the FormData containing productId, userId, and file data
-    // return this.http.post<any>(this.uploadProductImageUrl, formData, { headers });
+    const userId = localStorage.getItem('userId') || '';
+    if (!formData.has('productId')) {
+      formData.append('productId', productId.toString());
+    }
+    if (!formData.has('userId') && userId) {
+      formData.append('userId', userId);
+    }
     return this.http.post<any>(this.environment.PRODUCT.CREATE_PRODUCT_IMAGE, formData);
+  }
+
+  uploadProductImageWithProgress(productId: number, formData: FormData): Observable<any> {
+    const userId = localStorage.getItem('userId') || '';
+    if (!formData.has('productId')) {
+      formData.append('productId', productId.toString());
+    }
+    if (!formData.has('userId') && userId) {
+      formData.append('userId', userId);
+    }
+    return this.http.post<any>(this.environment.PRODUCT.CREATE_PRODUCT_IMAGE, formData, {
+      reportProgress: true,
+      observe: 'events'
+    });
   }
   
   getProductImageById(productId: number): Observable<any> {

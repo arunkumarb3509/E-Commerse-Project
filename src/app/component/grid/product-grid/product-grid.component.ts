@@ -12,16 +12,17 @@ import { ProductService } from 'src/Services/product.service';
 export class ProductGridComponent implements OnInit {
   mainCategoryForm!: FormGroup;
   selectedCategory: any;
-  allProductDetails: any[] = [];
   getAllProductDetails: any[] = [];
   showConfirmDialog = false;
   noProductData = false;
+  isLoading = false;
   categoryToDelete: number | null = null;
 
   searchTerm: string = '';
-  pageSize: number = 20;
+  pageSize: number = 10;
   currentPage: number = 1;
   totalPages: number = 1;
+  totalRecords: number = 0;
 
   constructor(
     private router: Router,
@@ -34,22 +35,33 @@ export class ProductGridComponent implements OnInit {
   }
 
   loadAllProductDetails(): void {
-    this.productService.getSellerProducts().subscribe({
+    this.isLoading = true;
+    this.productService.getSellerProducts({
+      page: this.currentPage,
+      limit: this.pageSize,
+      search: this.searchTerm
+    }).subscribe({
       next: (response) => {
-        if (response?.noProductData) {
-          this.noProductData = true;
-          this.allProductDetails = [];
+        this.isLoading = false;
+        const rows = Array.isArray(response) ? response : (response?.data || []);
+        this.getAllProductDetails = rows;
+
+        if (response?.pagination) {
+          this.currentPage = response.pagination.currentPage;
+          this.totalPages = response.pagination.totalPages;
+          this.totalRecords = response.pagination.totalRecords;
         } else {
-          this.noProductData = false;
-          this.allProductDetails = Array.isArray(response) ? response : (response?.data || []);
+          this.totalRecords = rows.length;
+          this.totalPages = 1;
         }
-        this.currentPage = 1;
-        this.applyFilter();
+
+        this.noProductData = this.getAllProductDetails.length === 0;
       },
       error: (error) => {
+        this.isLoading = false;
         console.error('Error fetching seller products', error);
-        this.allProductDetails = [];
-        this.applyFilter();
+        this.getAllProductDetails = [];
+        this.noProductData = true;
       }
     });
   }
@@ -64,9 +76,11 @@ export class ProductGridComponent implements OnInit {
       const idToDelete = this.categoryToDelete;
       this.productService.deleteProduct(idToDelete).subscribe({
         next: () => {
-          this.allProductDetails = this.allProductDetails.filter((p) => p.productId !== idToDelete);
-          this.applyFilter();
           this.toastr.success('Product deleted successfully');
+          if (this.getAllProductDetails.length === 1 && this.currentPage > 1) {
+            this.currentPage--;
+          }
+          this.loadAllProductDetails();
         },
         error: (error) => {
           console.error('Error deleting product:', error);
@@ -83,26 +97,9 @@ export class ProductGridComponent implements OnInit {
     this.categoryToDelete = null;
   }
 
-  applyFilter(): void {
-    const term = this.searchTerm.trim().toLowerCase();
-    const filtered = term
-      ? this.allProductDetails.filter(
-          (p) =>
-            p.productCode?.toLowerCase().includes(term) ||
-            p.productName?.toLowerCase().includes(term) ||
-            p.brand?.toLowerCase().includes(term)
-        )
-      : this.allProductDetails;
-    this.totalPages = Math.max(1, Math.ceil(filtered.length / this.pageSize));
-    if (this.currentPage > this.totalPages) this.currentPage = this.totalPages;
-    const start = (this.currentPage - 1) * this.pageSize;
-    this.getAllProductDetails = filtered.slice(start, start + this.pageSize);
-    this.noProductData = filtered.length === 0;
-  }
-
   onSearch(): void {
     this.currentPage = 1;
-    this.applyFilter();
+    this.loadAllProductDetails();
   }
 
   get pageNumbers(): number[] {
@@ -114,18 +111,18 @@ export class ProductGridComponent implements OnInit {
   }
 
   goToPage(page: number): void {
-    if (page < 1 || page > this.totalPages) return;
+    if (page < 1 || page > this.totalPages || page === this.currentPage) return;
     this.currentPage = page;
-    this.applyFilter();
+    this.loadAllProductDetails();
   }
 
-  navigateToEditProducts(productId: any) {
+  navigateToEditProducts(productId: any): void {
     this.productService.productId.next(productId);
-    this.router.navigate(['/fashionflair/dashboard/products/edit-products']);
+    this.router.navigate(['/fashionflair/dashboard/products/edit-products', productId]);
   }
 
-  navigateToViewProductDetails(productId: any) {
+  navigateToViewProductDetails(productId: any): void {
     this.productService.productId.next(productId);
-    this.router.navigate(['/fashionflair/dashboard/products/view/products-details']);
+    this.router.navigate(['/fashionflair/dashboard/products/view/products-details', productId]);
   }
 }

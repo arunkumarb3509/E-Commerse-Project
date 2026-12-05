@@ -29,6 +29,8 @@ import { NgChartsModule } from 'ng2-charts';
 import { WelcomeSellerComponent } from 'src/app/private-page/dashboard/body/welcome-seller/welcome-seller.component';
 import { CustOrderSuccessComponent } from 'src/app/private-page/dashboard/body/cust-order-success/cust-order-success.component';
 import { CustMyOrderComponent } from 'src/app/private-page/dashboard/body/cust-my-order/cust-my-order.component';
+import { SellerOrdersComponent } from 'src/app/private-page/dashboard/body/seller-orders/seller-orders.component';
+import { SellerOffersComponent } from 'src/app/private-page/dashboard/body/seller-offers/seller-offers.component';
 
 
 @NgModule({
@@ -56,6 +58,8 @@ import { CustMyOrderComponent } from 'src/app/private-page/dashboard/body/cust-m
     WelcomeSellerComponent,
     CustOrderSuccessComponent,
     CustMyOrderComponent,
+    SellerOrdersComponent,
+    SellerOffersComponent,
     // ProductSizeComponent
     
   ],

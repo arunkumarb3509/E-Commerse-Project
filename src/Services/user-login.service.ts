@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable } from 'rxjs';
+import { BehaviorSubject, Observable } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { CategoryService } from './category.service';
 import { ProductService } from './product.service';
@@ -13,6 +13,7 @@ import { CartService } from './cart.service';
 export class UserLoginService {
   private environment = environment;
   sidebar = false;
+  authState$ = new BehaviorSubject<boolean>(this.isTokenValid());
 
   constructor(
     private http: HttpClient,
@@ -72,6 +73,22 @@ export class UserLoginService {
     return this.getUserType() === 'seller';
   }
 
+  setSession(token: string, user: any): void {
+    localStorage.setItem('jwt', token);
+    localStorage.setItem('authToken', token);
+    if (user?.customerType) {
+      localStorage.setItem('UserType', user.customerType);
+    }
+    const uid = user?.id ?? user?.userId;
+    if (uid) {
+      localStorage.setItem('userId', String(uid));
+    }
+    if (user?.email) {
+      localStorage.setItem('userEmail', user.email);
+    }
+    this.authState$.next(this.isTokenValid());
+  }
+
   clearSessionState(): void {
     const authKeys = [
       'jwt',
@@ -91,6 +108,7 @@ export class UserLoginService {
     this.categoryService.resetState();
     this.productService.resetState();
     this.cartService.resetState();
+    this.authState$.next(false);
   }
 
   logout(redirectTo: string = '/customer-signIn'): void {

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
@@ -10,11 +10,12 @@ import { CategoryService } from 'src/Services/category.service';
   styleUrls: ['./sub-categories.component.scss']
 })
 export class SubCategoriesComponent implements OnInit {
+  @ViewChild('fileInput') fileInput?: ElementRef<HTMLInputElement>;
   mainCategories: any[] = [];
   categoryTypes: any[] = [];
   subCategoryForm: FormGroup;
   selectedFile: File | undefined;
-  formData = new FormData();
+  isSubmitting: boolean = false;
 
   constructor(
     private fb: FormBuilder,
@@ -27,7 +28,7 @@ export class SubCategoriesComponent implements OnInit {
       subcategoryName: ['', Validators.required],
       categoryType: ['', Validators.required],
       description: [''],
-      // image: [null, Validators.required]
+      image: [null, Validators.required]
     });
   }
 
@@ -108,42 +109,65 @@ export class SubCategoriesComponent implements OnInit {
 }
       
   onFileSelected(event: any): void {
-    this.selectedFile = event.target.files[0];
-    if (this.selectedFile) {
-      this.formData.append('Image', this.selectedFile);
+    const file = event?.target?.files?.[0];
+    this.selectedFile = file || undefined;
+    if (file) {
+      this.subCategoryForm.patchValue({ image: file.name });
+      this.subCategoryForm.get('image')?.updateValueAndValidity();
+    } else {
+      this.subCategoryForm.patchValue({ image: null });
     }
   }
 
   onSubmit(): void {
-    this.spinner.show();
-    if (this.subCategoryForm.invalid) {
-      this.spinner.hide();
-      this.subCategoryForm.markAllAsTouched();
+    if (this.isSubmitting) {
       return;
     }
 
-    // Append form data
-    this.formData.append('MainCategoryId', this.subCategoryForm.value.mainCategoryId);
-    this.formData.append('SubCategoryName', this.subCategoryForm.value.subcategoryName);
-    this.formData.append('CategoryTypeId', this.subCategoryForm.value.categoryType);
-    this.formData.append('Sub_Description', this.subCategoryForm.value.description);
+    if (this.subCategoryForm.invalid || !this.selectedFile) {
+      this.subCategoryForm.markAllAsTouched();
+      this.toastr.warning('Please fill all required fields and choose an image.');
+      return;
+    }
 
-    this.categoryService.addSubCategory(this.formData).subscribe(
-      (response) => {
+    this.isSubmitting = true;
+    this.spinner.show();
+
+    const payload = new FormData();
+    payload.append('MainCategoryId', String(this.subCategoryForm.value.mainCategoryId));
+    payload.append('SubCategoryName', (this.subCategoryForm.value.subcategoryName || '').trim());
+    payload.append('CategoryTypeId', String(this.subCategoryForm.value.categoryType));
+    payload.append('Sub_Description', (this.subCategoryForm.value.description || '').trim());
+    payload.append('Image', this.selectedFile);
+
+    this.categoryService.addSubCategory(payload).subscribe({
+      next: (response) => {
         this.spinner.hide();
-        if (response.subCategory) {
+        this.isSubmitting = false;
+        if (response?.subCategory) {
           this.toastr.success('Subcategory successfully inserted');
-          this.subCategoryForm.reset();
+          this.subCategoryForm.reset({
+            mainCategoryId: '',
+            subcategoryName: '',
+            categoryType: '',
+            description: '',
+            image: null
+          });
+          this.selectedFile = undefined;
+          if (this.fileInput?.nativeElement) {
+            this.fileInput.nativeElement.value = '';
+          }
           this.categoryService.subCategoryList.next(true);
         } else {
-          this.toastr.error('Error creating Subcategory');
+          this.toastr.error(response?.message || 'Error creating Subcategory');
         }
       },
-      (error) => {
+      error: (error) => {
         this.spinner.hide();
+        this.isSubmitting = false;
         console.error('Error creating subcategory', error);
-        this.toastr.error('Server error. Please try again later.');
+        this.toastr.error(error?.error?.message || 'Server error. Please try again later.');
       }
-    );
+    });
   }
 }

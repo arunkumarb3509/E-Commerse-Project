@@ -1,30 +1,45 @@
 <div class="banner">
-  <div class="d-flex align-items-center gap-3">
-    <a class="back-pill" routerLink="/fashionflair/dashboard/products/view-products" title="Back to Products">
+  <div class="d-flex align-items-center gap-2">
+    <button
+      type="button"
+      class="subtle-back-arrow"
+      (click)="goBack()"
+      title="Back"
+      aria-label="Go back"
+    >
       <i class="bi bi-arrow-left"></i>
-    </a>
+    </button>
     <div>
       <h1>Product Overview</h1>
-      <p class="banner-subtitle">Inspect images, pricing, active offers, shipping details, and SEO configuration</p>
+      <p class="banner-subtitle">Inspect images, pricing, inventory stock, active offers, shipping details &amp; SEO</p>
     </div>
   </div>
   <div class="d-flex gap-2 flex-wrap">
-    <button type="button" class="btn-app-outline banner-btn" routerLink="/fashionflair/dashboard/products/create-product-images">
+    <button type="button" class="btn-app-outline banner-btn" [routerLink]="['/fashionflair/dashboard/products/create-product-images', id]">
       <i class="bi bi-images"></i> Manage Images
     </button>
     <button
       *ngIf="!selectedProductOffer"
       type="button"
       class="btn-app-primary"
-      routerLink="/fashionflair/dashboard/products/create-product-offers"
+      [routerLink]="['/fashionflair/dashboard/products/create-product-offers', id]"
     >
       <i class="bi bi-percent"></i> Add Offer
     </button>
   </div>
 </div>
 
-<div class="vmp-page" *ngIf="selectedProduct">
-  <div class="row g-4">
+<div class="vmp-page">
+  <div *ngIf="isLoading" class="app-card p-4">
+    <div class="app-skeleton" style="height: 260px;"></div>
+  </div>
+
+  <div *ngIf="!isLoading && loadError" class="alert alert-warning d-flex align-items-center justify-content-between gap-3">
+    <span><i class="bi bi-exclamation-circle me-2"></i>{{ loadError }}</span>
+    <a class="btn-app-outline btn-sm" routerLink="/fashionflair/dashboard/products/view-products">Return to Products</a>
+  </div>
+
+  <div class="row g-4" *ngIf="!isLoading && !loadError && selectedProduct">
     <!-- Left Column: Gallery -->
     <div class="col-12 col-lg-5">
       <div class="app-card vmp-gallery-card">
@@ -51,7 +66,7 @@
         <button
           type="button"
           class="btn-app-outline w-100 mt-3"
-          routerLink="/fashionflair/dashboard/products/create-product-images"
+          [routerLink]="['/fashionflair/dashboard/products/create-product-images', id]"
         >
           <i class="bi bi-plus-circle"></i> Add / Upload Images
         </button>
@@ -66,6 +81,10 @@
           <div class="app-card vmp-info-card">
             <h6 class="vmp-card-title"><i class="bi bi-box-seam"></i> Product Details</h6>
             <div class="vmp-kv">
+              <span>Product Code</span>
+              <strong>{{ selectedProduct.productCode }}</strong>
+            </div>
+            <div class="vmp-kv">
               <span>Name</span>
               <strong>{{ selectedProduct.productName }}</strong>
             </div>
@@ -76,6 +95,10 @@
             <div class="vmp-kv">
               <span>Price</span>
               <strong>₹{{ selectedProduct.price | number:'1.2-2' }}</strong>
+            </div>
+            <div class="vmp-kv">
+              <span>Stock Available</span>
+              <strong>{{ selectedProduct.stockQuantity ?? selectedProduct.totalStock ?? 0 }}</strong>
             </div>
             <div class="vmp-desc" *ngIf="selectedProduct.productDescription">
               {{ selectedProduct.productDescription }}
@@ -94,7 +117,7 @@
                 [ngClass]="{
                   'app-badge-success': selectedProductOffer.status?.includes('in'),
                   'app-badge-warning': selectedProductOffer.status?.includes('today'),
-                  'app-badge-danger': selectedProductOffer.status?.includes('ago')
+                  'app-badge-danger': selectedProductOffer.status?.includes('Expired') || selectedProductOffer.status?.includes('ago')
                 }"
               >
                 {{ selectedProductOffer.status || 'Active' }}
@@ -111,8 +134,8 @@
                 <strong>{{ selectedProductOffer.productOffer?.discountPercentage }}%</strong>
               </div>
               <div class="vmp-kv">
-                <span>Offer Price</span>
-                <strong class="text-success">₹{{ selectedProductOffer.productOffer?.discountPrice || 'N/A' }}</strong>
+                <span>Final Price</span>
+                <strong class="text-success">₹{{ selectedProductOffer.productOffer?.discountPrice | number:'1.2-2' }}</strong>
               </div>
               <div class="vmp-desc" *ngIf="selectedProductOffer.productOffer?.description">
                 {{ selectedProductOffer.productOffer.description }}
@@ -121,8 +144,8 @@
 
             <ng-template #noOffer>
               <div class="text-center py-3">
-                <p class="text-muted small mb-2">No promotional offer linked yet.</p>
-                <button type="button" class="btn-app-outline btn-sm" routerLink="/fashionflair/dashboard/products/create-product-offers">
+                <p class="text-muted small mb-2">No active promotional offer linked yet.</p>
+                <button type="button" class="btn-app-outline btn-sm" [routerLink]="['/fashionflair/dashboard/products/create-product-offers', id]">
                   <i class="bi bi-plus-lg"></i> Create Offer
                 </button>
               </div>
@@ -136,15 +159,15 @@
             <h6 class="vmp-card-title"><i class="bi bi-truck"></i> Shipping Details</h6>
             <div class="vmp-kv">
               <span>Shipping Class</span>
-              <strong>{{ selectedProduct.shippingInformation?.[0]?.shippingClass || 'N/A' }}</strong>
+              <strong>{{ shippingInfo?.shippingClass || 'N/A' }}</strong>
             </div>
             <div class="vmp-kv">
               <span>Dimensions</span>
-              <strong>{{ selectedProduct.shippingInformation?.[0]?.dimensions || 'N/A' }}</strong>
+              <strong>{{ shippingInfo?.dimensions || 'N/A' }}</strong>
             </div>
             <div class="vmp-kv">
               <span>Weight</span>
-              <strong>{{ selectedProduct.shippingInformation?.[0]?.weight?.$numberDecimal ?? selectedProduct.shippingInformation?.[0]?.weight ?? 'N/A' }}</strong>
+              <strong>{{ shippingInfo?.weight?.$numberDecimal ?? shippingInfo?.weight ?? 'N/A' }}</strong>
             </div>
           </div>
         </div>
@@ -158,6 +181,10 @@
               <strong>{{ selectedProduct.mainCategory?.categoryName || 'N/A' }}</strong>
             </div>
             <div class="vmp-kv">
+              <span>Sub Category</span>
+              <strong>{{ selectedProduct.subcategory?.subCategoryName || 'N/A' }}</strong>
+            </div>
+            <div class="vmp-kv">
               <span>Category Type</span>
               <strong>{{ selectedProduct.categoryType?.typeName || 'N/A' }}</strong>
             </div>
@@ -167,7 +194,7 @@
             </div>
             <div class="vmp-kv">
               <span>Return Policy</span>
-              <strong>{{ selectedProduct.returnPolicy || selectedProduct.seoInformation?.[0]?.returnPolicy || 'N/A' }}</strong>
+              <strong>{{ selectedProduct.returnPolicy || seoInfo?.returnPolicy || 'N/A' }}</strong>
             </div>
           </div>
         </div>
@@ -180,17 +207,17 @@
               <div class="col-md-6">
                 <div class="vmp-kv">
                   <span>Meta Title</span>
-                  <strong>{{ selectedProduct.seoInformation?.[0]?.metaTitle || 'N/A' }}</strong>
+                  <strong>{{ seoInfo?.metaTitle || 'N/A' }}</strong>
                 </div>
               </div>
               <div class="col-md-6">
                 <div class="vmp-kv">
                   <span>Keywords</span>
-                  <strong>{{ selectedProduct.seoInformation?.[0]?.keywords || 'N/A' }}</strong>
+                  <strong>{{ seoInfo?.keywords || 'N/A' }}</strong>
                 </div>
               </div>
-              <div class="col-12" *ngIf="selectedProduct.seoInformation?.[0]?.metaDescription">
-                <div class="vmp-desc">{{ selectedProduct.seoInformation[0].metaDescription }}</div>
+              <div class="col-12" *ngIf="seoInfo?.metaDescription">
+                <div class="vmp-desc">{{ seoInfo.metaDescription }}</div>
               </div>
             </div>
           </div>

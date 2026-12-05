@@ -62,26 +62,34 @@ export class CategoryService {
     // const headers = this.getHeaders();
     return this.http.get<any>(this.environment.CATEGORY.GET_MAIN_CATEGORIES_BY_SUBCATEGORY);
   }
-  getMainCategories(offset: number = 0, limit: number = 10): Observable<any> {
-  return this.http.get<any>(
-    `${this.environment.CATEGORY.GET_MAIN_CATEGORIES}?offset=${offset}&limit=${limit}`
-  );
+  getMainCategories(offset: number = 0, limit: number = 100): Observable<any> {
+    return this.http.get<any>(
+      `${this.environment.CATEGORY.GET_MAIN_CATEGORIES}?offset=${offset}&limit=${limit}`
+    );
   }
 
+  getMainCategoriesPaginated(page: number = 1, limit: number = 7, search: string = ''): Observable<any> {
+    const qs = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (search.trim()) qs.set('search', search.trim());
+    return this.http.get<any>(`${this.environment.CATEGORY.GET_MAIN_CATEGORIES}?${qs.toString()}`);
+  }
 
   getMainCategoryById(categoryId: number): Observable<any> {
-    // const headers = this.getHeaders();
     return this.http.get<any>(this.environment.CATEGORY.GET_MAIN_CATEGORY_BY_ID + categoryId);
   }
 
    getMainCategoryByIdForProduct(categoryId: string): Observable<any> {
-    // const headers = this.getHeaders();
     return this.http.get<any>(this.environment.CATEGORY.GET_MAIN_CATEGORYID_BASED_SUBCATEGORY + categoryId);
   }
 
   getSubCategories(): Observable<any> {
-    // const headers = this.getHeaders();
     return this.http.get<any>(this.environment.CATEGORY.GET_SUB_CATEGORIES);
+  }
+
+  getSubCategoriesPaginated(page: number = 1, limit: number = 7, search: string = ''): Observable<any> {
+    const qs = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (search.trim()) qs.set('search', search.trim());
+    return this.http.get<any>(`${this.environment.CATEGORY.GET_SUB_CATEGORIES}?${qs.toString()}`);
   }
 
 

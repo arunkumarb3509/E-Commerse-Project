@@ -15,21 +15,24 @@
       <ng-container *ngIf="!isLoggedIn">
         <a routerLink="/customer-signIn" class="ff-top-link">Sign In</a>
         <span class="text-white-50">|</span>
-        <a routerLink="/sign-up" class="ff-top-link fw-semibold">Create Account</a>
+        <a routerLink="/sign-up" class="ff-top-link fw-semibold">Sign Up</a>
       </ng-container>
 
       <ng-container *ngIf="isLoggedIn">
         <a *ngIf="userRole === 'seller'" routerLink="/fashionflair/dashboard/welcome" class="ff-top-link">
           <i class="bi bi-speedometer2 me-1"></i> Seller Studio
         </a>
-        <a *ngIf="userRole === 'customer'" routerLink="/fashionflair/dashboard/my-orders" class="ff-top-link">
-          <i class="bi bi-box-seam me-1"></i> My Orders
+        <a *ngIf="userRole === 'customer'" routerLink="/fashionflair/dashboard/customer-product" class="ff-top-link d-none d-md-inline">
+          <i class="bi bi-person-check me-1"></i> My Account
         </a>
         <a *ngIf="userRole === 'customer'" routerLink="/fashionflair/dashboard/my-profile" class="ff-top-link d-none d-sm-inline">
           Profile
         </a>
+        <a *ngIf="userRole === 'customer'" routerLink="/fashionflair/dashboard/my-orders" class="ff-top-link">
+          <i class="bi bi-box-seam me-1"></i> My Orders
+        </a>
         <button type="button" class="btn btn-link p-0 ff-top-link small" (click)="signOut()">
-          Sign Out
+          Logout
         </button>
       </ng-container>
 

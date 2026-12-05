@@ -50,20 +50,28 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let product of getAllProductDetails">
+        <tr *ngIf="isLoading">
+          <td colspan="7" class="p-4">
+            <div class="app-skeleton" style="height: 44px;"></div>
+          </td>
+        </tr>
+        <tr *ngFor="let product of getAllProductDetails" [hidden]="isLoading">
           <td>
             <span class="code-pill">{{ product.productCode }}</span>
           </td>
           <td class="fw-semibold text-dark">{{ product.productName }}</td>
           <td class="hidden-cols text-muted">{{ product.brand }}</td>
           <td class="fw-semibold">₹{{ product.price | number:'1.2-2' }}</td>
-          <td class="hidden-cols">{{ product.totalStock }}</td>
+          <td class="hidden-cols">
+            <strong>{{ product.stockQuantity ?? product.totalStock ?? 0 }}</strong>
+            <span class="text-muted small"> / {{ product.totalStock }}</span>
+          </td>
           <td class="hidden-cols">
             <span
               class="app-badge"
-              [ngClass]="product.availability === 'In Stock' ? 'app-badge-success' : 'app-badge-warning'"
+              [ngClass]="(product.stockQuantity ?? 1) > 0 && product.availability !== 'Out of Stock' ? 'app-badge-success' : 'app-badge-danger'"
             >
-              {{ product.availability }}
+              {{ (product.stockQuantity ?? 1) <= 0 ? 'Out of Stock' : product.availability }}
             </span>
           </td>
           <td class="text-center">
@@ -109,9 +117,9 @@
     </table>
   </div>
 
-  <div class="pagination-wrapper" *ngIf="totalPages > 1">
-    <span class="page-info">Page {{ currentPage }} of {{ totalPages }}</span>
-    <ul class="pagination-list">
+  <div class="pagination-wrapper" *ngIf="totalRecords > 0">
+    <span class="page-info">Page {{ currentPage }} of {{ totalPages }} ({{ totalRecords }} products)</span>
+    <ul class="pagination-list" *ngIf="totalPages > 1">
       <li>
         <button type="button" class="page-btn" (click)="goToPage(1)" [disabled]="currentPage === 1" title="First">&laquo;</button>
       </li>

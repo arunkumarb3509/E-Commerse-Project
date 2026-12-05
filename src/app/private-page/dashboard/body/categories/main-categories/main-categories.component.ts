@@ -185,28 +185,23 @@ export class MainCategoriesComponent implements OnInit {
     this.main_category.MainCategoryName = this.mainCategoryForm.value.MainCategoryName;
     this.main_category.Main_Description = this.mainCategoryForm.value.mainDescription;
 
-    this.categoryService.addMainCategory(this.main_category).subscribe(
-      response => {
+    this.categoryService.addMainCategory(this.main_category).subscribe({
+      next: (response) => {
         this.spinner.hide();
-        console.log(response);
-        if (response.category) {
-          this.loadMainCategories();
+        if (response?.category) {
           this.mainCategoryForm.reset();
-          this.toastr.success(
-            'Main category successfully inserted',
-          );
+          this.toastr.success('Main category successfully inserted');
           this.categoryService.mainCategoryList.next(true);
-          
         } else {
-          this.toastr.error('Error creating main category', 'Server Error');
+          this.toastr.error(response?.message || 'Error creating main category', 'Server Error');
         }
-    },
-    (error) => {
-      this.spinner.hide();
-      console.error('Error creating category', error);
-      this.toastr.error('Server error. Please try again later.');
-    }
-    );
+      },
+      error: (error) => {
+        this.spinner.hide();
+        console.error('Error creating category', error);
+        this.toastr.error(error?.error?.message || 'Server error. Please try again later.');
+      }
+    });
   }
 
   loadMainCategories(): void {

@@ -89,8 +89,8 @@
             </div>
           </div>
 
-          <div>
-            <label class="form-label">Calculated Discounted Price (₹)</label>
+          <div class="mb-3">
+            <label class="form-label">Calculated Final Price (₹)</label>
             <input
               type="number"
               class="form-control"
@@ -98,6 +98,12 @@
               formControlName="discountPrice"
               readonly
             />
+          </div>
+
+          <div *ngIf="calculatedDiscountAmount > 0 && selectedProduct" class="alert alert-success py-2 px-3 small mb-0">
+            <div>Original: <strong>₹{{ selectedProduct.price | number:'1.2-2' }}</strong></div>
+            <div>Discount Saved: <strong>-₹{{ calculatedDiscountAmount | number:'1.2-2' }}</strong> ({{ productOfferForm.get('discountPercentage')?.value }}%)</div>
+            <div>Final Selling Price: <strong>₹{{ productOfferForm.get('discountPrice')?.value | number:'1.2-2' }}</strong></div>
           </div>
         </div>
 

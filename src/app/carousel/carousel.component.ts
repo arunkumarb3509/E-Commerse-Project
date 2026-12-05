@@ -1,15 +1,18 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { interval, Subscription } from 'rxjs';
-
+import { ProductService } from 'src/Services/product.service';
 
 @Component({
   selector: 'app-carousel',
   templateUrl: './carousel.component.html',
   styleUrls: ['./carousel.component.scss']
 })
-export class CarouselComponent implements OnInit {
+export class CarouselComponent implements OnInit, OnDestroy {
+  sellerId: number | null = null;
+  storeInfo: { storeName?: string; location?: string } | null = null;
 
-  constructor() { }
+  constructor(private route: ActivatedRoute, private productService: ProductService) {}
 
  currentSlide = 0;
   intervalSub!: Subscription;
@@ -45,6 +48,23 @@ export class CarouselComponent implements OnInit {
   ];
 
   ngOnInit(): void {
+    this.route.paramMap.subscribe((params) => {
+      const sid = Number(params.get('sellerId'));
+      this.sellerId = Number.isInteger(sid) && sid > 0 ? sid : null;
+      if (this.sellerId) {
+        this.productService.getPublicStorefront(this.sellerId).subscribe({
+          next: (res) => {
+            this.storeInfo = { storeName: res?.storeName, location: res?.location };
+          },
+          error: () => {
+            this.storeInfo = null;
+          }
+        });
+      } else {
+        this.storeInfo = null;
+      }
+    });
+
     this.intervalSub = interval(5000).subscribe(() => {
       this.nextSlide();
     });

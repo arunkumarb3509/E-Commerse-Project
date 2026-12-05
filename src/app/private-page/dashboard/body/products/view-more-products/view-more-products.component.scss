@@ -1,19 +1,23 @@
 @import '../../../../../../styles/color.scss';
 
-.back-pill {
-  width: 36px;
-  height: 36px;
+.subtle-back-arrow {
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
   color: $text-inverse;
+  font-size: 0.85rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  text-decoration: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: var(--ff-transition);
 
   &:hover {
-    background: rgba(255, 255, 255, 0.24);
-    color: $text-inverse;
+    background: rgba(255, 255, 255, 0.22);
   }
 }
 

@@ -59,11 +59,11 @@
 
           <label class="form-label mt-3">Category Image <span class="text-danger">*</span></label>
           <input
+            #fileInput
             type="file"
             class="form-control"
             accept="image/*"
             (change)="onFileSelected($event)"
-            formControlName="image"
             [ngClass]="{'is-invalid': subCategoryForm.get('image')?.invalid && subCategoryForm.get('image')?.touched}"
             required
           />
@@ -83,8 +83,8 @@
 
       <div class="cat-form-actions">
         <button class="btn-app-outline" type="button" routerLink="/fashionflair/dashboard/welcome">Cancel</button>
-        <button class="btn-app-primary" type="submit" [disabled]="subCategoryForm.invalid">
-          <i class="bi bi-plus-circle"></i> Create Sub Category
+        <button class="btn-app-primary" type="submit" [disabled]="subCategoryForm.invalid || isSubmitting">
+          <i class="bi bi-plus-circle"></i> {{ isSubmitting ? 'Adding...' : 'Create Sub Category' }}
         </button>
       </div>
     </form>

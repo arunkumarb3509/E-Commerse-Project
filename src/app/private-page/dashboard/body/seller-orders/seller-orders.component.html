@@ -1,0 +1,134 @@
+<div class="banner">
+  <div>
+    <h1>Seller Orders &amp; Fulfilment</h1>
+    <p class="banner-subtitle">View customer purchases containing your products, remaining inventory, and shipping status ({{ totalRecords }} total)</p>
+  </div>
+</div>
+
+<div class="so-toolbar">
+  <div class="search-input-group">
+    <i class="bi bi-search search-icon"></i>
+    <input
+      type="text"
+      class="search-input"
+      placeholder="Search by Order ID, customer, or product..."
+      [(ngModel)]="searchTerm"
+      (input)="onFilterChange()"
+    />
+    <button *ngIf="searchTerm" type="button" class="search-clear" (click)="searchTerm=''; onFilterChange()">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
+
+  <select class="form-select so-status-filter" [(ngModel)]="statusFilter" (change)="onFilterChange()">
+    <option value="">All Statuses</option>
+    <option *ngFor="let s of allowedStatuses" [value]="s">{{ s }}</option>
+    <option value="CANCELLED">CANCELLED</option>
+  </select>
+</div>
+
+<div *ngIf="isLoading" class="app-card p-4">
+  <div class="app-skeleton mb-3" style="height: 64px;"></div>
+  <div class="app-skeleton mb-3" style="height: 64px;"></div>
+  <div class="app-skeleton" style="height: 64px;"></div>
+</div>
+
+<div *ngIf="!isLoading && orders.length === 0" class="app-card p-5">
+  <div class="app-empty-state">
+    <i class="bi bi-bag-check"></i>
+    <h5>No Orders Yet</h5>
+    <p>Orders containing your products will appear here once customers complete checkout.</p>
+  </div>
+</div>
+
+<div class="d-grid gap-3" *ngIf="!isLoading && orders.length > 0">
+  <div *ngFor="let order of orders" class="app-card p-3 p-md-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 border-bottom pb-3 mb-3">
+      <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <strong class="fs-6">Order #{{ order.orderId }}</strong>
+          <span class="app-badge app-badge-info">{{ order.paymentMethod }} · {{ order.paymentStatus }}</span>
+          <span
+            class="app-badge"
+            [ngClass]="order.orderStatus === 'CANCELLED' ? 'app-badge-danger' : 'app-badge-success'"
+          >
+            {{ order.orderStatus }}
+          </span>
+        </div>
+        <div class="small text-muted mt-1">
+          <i class="bi bi-calendar3 me-1"></i> {{ order.createdAt | date:'medium' }}
+          &nbsp;|&nbsp;
+          <i class="bi bi-person me-1"></i> {{ order.customerName }}
+        </div>
+        <div class="small text-muted mt-1" *ngIf="order.address">
+          <i class="bi bi-geo-alt me-1"></i>
+          {{ order.address.address }}, {{ order.address.city }}, {{ order.address.state }} — {{ order.address.zipCode }}
+          <span *ngIf="order.address.phone"> · Ph: {{ order.address.phone }}</span>
+        </div>
+      </div>
+
+      <div class="text-md-end">
+        <div class="small text-muted">Your Order Revenue</div>
+        <div class="fw-bold fs-5 text-success">₹{{ order.sellerTotal | number:'1.2-2' }}</div>
+        <div class="mt-2" *ngIf="order.orderStatus !== 'CANCELLED'">
+          <select
+            class="form-select form-select-sm"
+            [ngModel]="order.orderStatus"
+            (ngModelChange)="onStatusChange(order, $event)"
+            aria-label="Update fulfilment status"
+          >
+            <option *ngFor="let st of allowedStatuses" [value]="st">{{ st }}</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="app-table mb-0">
+        <thead>
+          <tr>
+            <th>Product Code</th>
+            <th>Product Name</th>
+            <th>Purchased Qty</th>
+            <th>Remaining Stock</th>
+            <th>Unit Price</th>
+            <th>Line Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of order.items">
+            <td><span class="code-pill">{{ item.productCode }}</span></td>
+            <td class="fw-semibold">
+              {{ item.productName }}
+              <span *ngIf="item.selectedSize" class="badge bg-light text-dark border ms-1">{{ item.selectedSize }}</span>
+            </td>
+            <td class="fw-bold">{{ item.quantity }}</td>
+            <td>
+              <span class="app-badge" [ngClass]="item.remainingStock <= 0 ? 'app-badge-danger' : 'app-badge-success'">
+                {{ item.remainingStock }} left
+              </span>
+            </td>
+            <td>₹{{ (item.discountPrice || item.price) | number:'1.2-2' }}</td>
+            <td class="fw-semibold">₹{{ ((item.discountPrice || item.price) * item.quantity) | number:'1.2-2' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Pagination -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-4" *ngIf="totalPages > 1">
+  <span class="small text-muted">Page {{ currentPage }} of {{ totalPages }} ({{ totalRecords }} orders)</span>
+  <div class="btn-group">
+    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 1">Previous</button>
+    <button
+      *ngFor="let p of pageNumbers"
+      type="button"
+      class="btn btn-sm"
+      [ngClass]="p === currentPage ? 'btn-dark' : 'btn-outline-secondary'"
+      (click)="goToPage(p)"
+    >{{ p }}</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="goToPage(currentPage + 1)" [disabled]="currentPage === totalPages">Next</button>
+  </div>
+</div>

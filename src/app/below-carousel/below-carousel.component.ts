@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, Input, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { CategoryService } from 'src/Services/category.service';
 import { ProductService } from 'src/Services/product.service';
@@ -9,6 +9,7 @@ import { ProductService } from 'src/Services/product.service';
   styleUrls: ['./below-carousel.component.scss']
 })
 export class BelowCarouselComponent implements OnInit {
+  @Input() sellerId: number | null = null;
   subCategories: any[] = [];
   CategoryType: any[] = [];
   errorMessage: string | null = null; 

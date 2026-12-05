@@ -36,9 +36,8 @@ export class AppComponent implements OnInit, OnDestroy {
     if (this.userLoginService.isTokenValid()) {
       const role = this.userLoginService.getUserType();
       const currentPath = (this.router.url || '/').split('?')[0];
-      // Redirect sellers landing on root or sign-in into their dashboard;
-      // Customers remain free to browse the public storefront.
-      if (role === 'seller' && (currentPath === '/' || currentPath === '/customer-signIn')) {
+      // Only redirect sellers away from sign-in; allow deliberate public storefront browsing on / and /store
+      if (role === 'seller' && currentPath === '/customer-signIn') {
         this.router.navigate(['/fashionflair/dashboard/welcome']);
       }
     } else {

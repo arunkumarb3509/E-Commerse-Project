@@ -1,0 +1,82 @@
+<div class="banner">
+  <div>
+    <h1>Product Offers &amp; Campaigns</h1>
+    <p class="banner-subtitle">Monitor active discounts and automatically expired promotional history ({{ totalRecords }} total)</p>
+  </div>
+</div>
+
+<div class="so-toolbar mb-3">
+  <div class="search-input-group">
+    <i class="bi bi-search search-icon"></i>
+    <input
+      type="text"
+      class="search-input"
+      placeholder="Search by offer name or product..."
+      [(ngModel)]="searchTerm"
+      (input)="onSearch()"
+    />
+    <button *ngIf="searchTerm" type="button" class="search-clear" (click)="searchTerm=''; onSearch()">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
+</div>
+
+<div class="app-card overflow-hidden">
+  <div class="table-responsive">
+    <table class="app-table">
+      <thead>
+        <tr>
+          <th>Offer Name</th>
+          <th>Product</th>
+          <th>Original Price</th>
+          <th>Discount</th>
+          <th>Final Price</th>
+          <th>Valid Until</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngIf="isLoading">
+          <td colspan="7" class="p-4"><div class="app-skeleton" style="height: 44px;"></div></td>
+        </tr>
+        <tr *ngFor="let offer of offers" [hidden]="isLoading">
+          <td class="fw-semibold">{{ offer.offerName }}</td>
+          <td>
+            <a href="javascript:void(0)" (click)="openProduct(offer.productId)" class="text-decoration-none fw-semibold">
+              {{ offer.product?.productName || ('#' + offer.productId) }}
+            </a>
+          </td>
+          <td>₹{{ offer.product?.price | number:'1.2-2' }}</td>
+          <td>{{ offer.discountPercentage }}% (-₹{{ offer.discountAmount | number:'1.2-2' }})</td>
+          <td class="fw-bold text-success">₹{{ offer.discountPrice | number:'1.2-2' }}</td>
+          <td class="small text-muted">{{ offer.endDate | date:'mediumDate' }}</td>
+          <td>
+            <span class="app-badge" [ngClass]="offer.isActive ? 'app-badge-success' : 'app-badge-danger'">
+              {{ offer.isActive ? 'Active' : 'Expired' }}
+            </span>
+          </td>
+        </tr>
+        <tr *ngIf="!isLoading && offers.length === 0">
+          <td colspan="7">
+            <div class="app-empty-state">
+              <i class="bi bi-percent"></i>
+              <h5>No Product Offers Found</h5>
+              <p>Create promotional offers from any product overview page.</p>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pagination-wrapper" *ngIf="totalRecords > 0">
+    <span class="page-info">Page {{ currentPage }} of {{ totalPages }} ({{ totalRecords }} offers)</span>
+    <ul class="pagination-list" *ngIf="totalPages > 1">
+      <li><button type="button" class="page-btn" (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 1">&lsaquo;</button></li>
+      <li *ngFor="let page of pageNumbers" [class.active]="page === currentPage">
+        <button type="button" class="page-btn" (click)="goToPage(page)">{{ page }}</button>
+      </li>
+      <li><button type="button" class="page-btn" (click)="goToPage(currentPage + 1)" [disabled]="currentPage === totalPages">&rsaquo;</button></li>
+    </ul>
+  </div>
+</div>

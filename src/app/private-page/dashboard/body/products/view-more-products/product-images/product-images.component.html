@@ -5,12 +5,17 @@
     </a>
     <div>
       <h1>Product Images</h1>
-      <p class="banner-subtitle">Upload and preview gallery photos for your product listing</p>
+      <p class="banner-subtitle">Upload, validate, and preview gallery photos for your product listing</p>
     </div>
   </div>
 </div>
 
 <div class="pi-page">
+  <div *ngIf="loadError" class="alert alert-warning d-flex align-items-center justify-content-between gap-3">
+    <span><i class="bi bi-exclamation-triangle me-2"></i>{{ loadError }}</span>
+    <a class="btn-app-outline btn-sm" routerLink="/fashionflair/dashboard/products/view-products">Go to Products</a>
+  </div>
+
   <!-- Summary Header -->
   <div class="app-card pi-summary mb-4" *ngIf="selectedProduct">
     <div class="pi-summary-item">
@@ -31,55 +36,70 @@
     </div>
   </div>
 
-  <div class="app-card pi-card">
+  <div class="app-card pi-card" *ngIf="selectedProduct">
     <form [formGroup]="productImageForm" (ngSubmit)="onSubmit()" novalidate>
       <div class="row g-4">
-        <!-- Titles -->
-        <div class="col-12 col-lg-4">
-          <div class="pi-section-head">
-            <i class="bi bi-fonts"></i>
-            <span>Image Titles</span>
-          </div>
-          <div *ngFor="let control of imageNames; let i = index" class="mb-3">
-            <label class="form-label" [attr.for]="'imageName' + i">Image {{ i + 1 }} Title</label>
-            <input
-              [id]="'imageName' + i"
-              type="text"
-              class="form-control"
-              placeholder="e.g. Front View, Back Detail"
-              [formControlName]="control"
-              [ngClass]="{'is-invalid': productImageForm.get(control)?.invalid && productImageForm.get(control)?.touched}"
-            />
-          </div>
-        </div>
-
-        <!-- Uploads -->
-        <div class="col-12 col-lg-4">
+        <!-- Upload Slots with Titles, File Inputs & Live Previews -->
+        <div class="col-12 col-lg-7">
           <div class="pi-section-head">
             <i class="bi bi-cloud-upload"></i>
-            <span>Upload Files (.jpg, .jpeg, .png)</span>
+            <span>Select Images (JPG, PNG, WEBP · Max 5 MB each)</span>
           </div>
-          <div *ngFor="let control of imageFiles; let i = index" class="mb-3">
-            <label class="form-label">Select File {{ i + 1 }}</label>
-            <input
-              type="file"
-              class="form-control"
-              [formControlName]="control"
-              (change)="onFileSelected($event, i)"
-              accept=".jpg, .jpeg, .png"
-              [ngClass]="{'is-invalid': productImageForm.get(control)?.invalid && productImageForm.get(control)?.touched}"
-            />
+
+          <div class="row g-3">
+            <div *ngFor="let control of imageNames; let i = index" class="col-12">
+              <div class="p-3 border rounded-3 bg-light">
+                <div class="row g-2 align-items-center">
+                  <div class="col-sm-5">
+                    <label class="form-label mb-1" [attr.for]="'imageName' + i">Image {{ i + 1 }} Title</label>
+                    <input
+                      [id]="'imageName' + i"
+                      type="text"
+                      class="form-control form-control-sm"
+                      placeholder="e.g. Front View"
+                      [formControlName]="control"
+                    />
+                  </div>
+                  <div class="col-sm-5">
+                    <label class="form-label mb-1">Choose File {{ i + 1 }}</label>
+                    <input
+                      #fileInput
+                      type="file"
+                      class="form-control form-control-sm"
+                      (change)="onFileSelected($event, i)"
+                      accept=".jpg,.jpeg,.png,.webp"
+                      [ngClass]="{ 'is-invalid': fileErrors[i] }"
+                    />
+                    <div *ngIf="fileErrors[i]" class="invalid-feedback d-block">{{ fileErrors[i] }}</div>
+                  </div>
+                  <div class="col-sm-2 text-center" *ngIf="previewUrls[i]">
+                    <img [src]="previewUrls[i]" alt="Preview" style="width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;" />
+                    <button type="button" class="btn btn-link btn-sm text-danger p-0 d-block mx-auto" (click)="clearSlot(i)">Remove</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div *ngIf="isUploading" class="mt-3">
+            <div class="d-flex justify-content-between small fw-semibold mb-1">
+              <span>Uploading images...</span>
+              <span>{{ uploadProgress }}%</span>
+            </div>
+            <div class="progress" style="height: 8px;">
+              <div class="progress-bar bg-success" role="progressbar" [style.width.%]="uploadProgress"></div>
+            </div>
           </div>
         </div>
 
         <!-- Existing Gallery Preview -->
-        <div class="col-12 col-lg-4">
+        <div class="col-12 col-lg-5">
           <div class="pi-section-head">
             <i class="bi bi-images"></i>
-            <span>Current Gallery</span>
+            <span>Saved Product Gallery</span>
           </div>
 
-          <div *ngIf="selectedProduct" class="pi-gallery">
+          <div class="pi-gallery">
             <div class="pi-main-wrap">
               <img [src]="mainImage" alt="Main Product Image" class="pi-main-img" />
             </div>
@@ -89,10 +109,10 @@
                 type="button"
                 class="pi-thumb-btn"
                 *ngFor="let image of selectedProduct.productImages"
-                [class.active]="('data:image/png;base64,' + image.images) === selectedImage"
-                (click)="changeMainImage('data:image/png;base64,' + image.images)"
+                [class.active]="resolveImageSrc(image) === selectedImage"
+                (click)="changeMainImage(resolveImageSrc(image))"
               >
-                <img [src]="'data:image/png;base64,' + image.images" alt="Thumbnail" />
+                <img [src]="resolveImageSrc(image)" alt="Thumbnail" />
               </button>
             </div>
 
@@ -105,10 +125,10 @@
 
       <div class="pi-actions">
         <button class="btn-app-outline" type="button" routerLink="/fashionflair/dashboard/products/view/products-details">
-          Cancel
+          Back to Details
         </button>
         <button class="btn-app-primary" type="submit" [disabled]="!isFormValid()">
-          <i class="bi bi-upload"></i> Upload Images
+          <i class="bi bi-upload"></i> {{ isUploading ? 'Uploading...' : 'Upload Images' }}
         </button>
       </div>
     </form>
