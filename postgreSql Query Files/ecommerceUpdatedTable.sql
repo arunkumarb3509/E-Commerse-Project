@@ -207,21 +207,60 @@ CREATE TABLE product_image (
 );
 
 -- 16. Product offers
-CREATE TABLE IF NOT EXISTS product_offers (
+-- CREATE TABLE IF NOT EXISTS product_offers (
+--     offer_id SERIAL PRIMARY KEY,
+--     product_id INT NOT NULL,
+--     offer_name VARCHAR(100) NOT NULL,
+--     description VARCHAR(255) NOT NULL,
+--     discount_percentage INT CHECK (discount_percentage BETWEEN 1 AND 100),
+--     discount_price INT,
+--     start_date TIMESTAMP NOT NULL,
+--     end_date TIMESTAMP NOT NULL,
+--     expired_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+--     created_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+--     modified_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+--     created_by VARCHAR(255) NOT NULL,
+--     modified_by VARCHAR(255) NOT NULL,
+--     FOREIGN KEY (product_id) REFERENCES products(product_id)
+-- );
+
+
+CREATE TABLE IF NOT EXISTS public.product_offers (
     offer_id SERIAL PRIMARY KEY,
-    product_id INT NOT NULL,
+
+    product_id INTEGER NOT NULL,
+
     offer_name VARCHAR(100) NOT NULL,
+
     description VARCHAR(255) NOT NULL,
-    discount_percentage INT CHECK (discount_percentage BETWEEN 1 AND 100),
-    discount_price INT,
-    start_date TIMESTAMP NOT NULL,
-    end_date TIMESTAMP NOT NULL,
-    expired_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    created_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    modified_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    discount_percentage INTEGER,
+
+    discount_amount DOUBLE PRECISION NOT NULL DEFAULT 0,
+
+    discount_price DOUBLE PRECISION,
+
+    start_date TIMESTAMP(6) NOT NULL,
+
+    end_date TIMESTAMP(6) NOT NULL,
+
+    expired_date TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP,
+
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+
+    created_date TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP,
+
+    modified_date TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP,
+
     created_by VARCHAR(255) NOT NULL,
+
     modified_by VARCHAR(255) NOT NULL,
-    FOREIGN KEY (product_id) REFERENCES products(product_id)
+
+    CONSTRAINT product_offers_product_id_fkey
+        FOREIGN KEY (product_id)
+        REFERENCES public.products(product_id)
+        ON DELETE NO ACTION
+        ON UPDATE NO ACTION
 );
 
 -- 17. Add to cart
@@ -297,7 +336,6 @@ ALTER SEQUENCE product_image_image_id_seq RESTART WITH 500;
 ALTER SEQUENCE product_offers_offer_id_seq RESTART WITH 700;
 ALTER SEQUENCE add_to_cart_cart_id_seq RESTART WITH 4500;
 ALTER SEQUENCE customer_saved_order_saved_order_id_seq RESTART WITH 15000;
-
 
 -- =========================================================
 -- 3. INITIAL DATA QUERIES (optional; run after table creation)
