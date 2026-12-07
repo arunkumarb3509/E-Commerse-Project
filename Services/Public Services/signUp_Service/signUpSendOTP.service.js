@@ -1,6 +1,7 @@
 const { PrismaClient } = require('@prisma/client');
 const crypto = require('crypto');
-const { getTransporter, sendEmail } = require('../../../Configurations/email');
+const { ensureEmailConfigured, sendEmail } = require('../../../Configurations/email');
+const { getOtpEmailMessage } = require('../otpEmail');
 const prisma = new PrismaClient();
 
 const signUpSentOTPService = async (req) => {
@@ -14,7 +15,7 @@ const signUpSentOTPService = async (req) => {
   }
 
   try {
-    getTransporter();
+    ensureEmailConfigured();
 
     const [existingUser, existingAccount] = await Promise.all([
       prisma.userRegistration.findUnique({ where: { email } }),
@@ -55,8 +56,7 @@ const signUpSentOTPService = async (req) => {
 
     await sendEmail({
       to: email,
-      subject: 'Your Signup OTP Code',
-      html: getOtpEmailTemplate(email, otp),
+      ...getOtpEmailMessage(email, otp, 'signup'),
     });
 
     return {
@@ -75,27 +75,6 @@ const signUpSentOTPService = async (req) => {
     };
   }
 };
-
-const getOtpEmailTemplate = (email, otp) => `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OTP</title>
-</head>
-<body>
-  <div>
-    <div>FASHION FLAIR</div>
-    <div>
-      <h4>Your Email: ${email}</h4>
-      <h4>Signup OTP Code: ${otp}</h4>
-      <p>It will expire in 5 minutes.</p>
-    </div>
-  </div>
-</body>
-</html>
-`;
 
 module.exports = {
   signUpSentOTPService,

@@ -24,9 +24,10 @@ Welcome to the E-Commerce Web App — a full-stack, scalable solution built with
 ## Backend setup
 
 1. Install Node.js and PostgreSQL, then run `npm install`.
-2. Copy `.env.example` to `.env` and set `DATABASE_URL`, `EMAIL_USER`,
-   `EMAIL_PASS`, and a private `JWT_SECRET` containing at least 32 characters.
-   Use a Google App Password for `EMAIL_PASS`; never commit `.env`.
+2. Copy `.env.example` to `.env` and set `DATABASE_URL`, `RESEND_API_KEY`,
+   `EMAIL_FROM`, and a private `JWT_SECRET` containing at least 32 characters.
+   Use a verified Resend sender address for `EMAIL_FROM`; keep the API key
+   private and never commit `.env`.
 3. For a new, empty PostgreSQL database only, apply
    `postgreSql Query Files/ecommerceUpdatedTable.sql`. Do not run that full
    create-table script against a database that already contains project data.
@@ -36,9 +37,10 @@ Welcome to the E-Commerce Web App — a full-stack, scalable solution built with
 ## Render deployment
 
 Create a Render Web Service and PostgreSQL database. Set `DATABASE_URL`,
-`EMAIL_USER`, `EMAIL_PASS`, and `JWT_SECRET` in the service's environment
-settings. Use `npm install && npx prisma generate` as the build command and
-`npm start` as the start command. Render supplies `PORT`.
+`RESEND_API_KEY`, `EMAIL_FROM`, and `JWT_SECRET` in the service's environment
+settings. `EMAIL_FROM` must be a sender verified with Resend. Use
+`npm install && npx prisma generate` as the build command and `npm start` as
+the start command. Render supplies `PORT`.
 
 The checked-in Prisma migration history does not describe the current
 SQL-created database and includes destructive historical operations. Do not

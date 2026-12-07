@@ -1,6 +1,7 @@
 const { PrismaClient } = require('@prisma/client');
 const crypto = require('crypto');
-const { getTransporter, sendEmail } = require('../../../Configurations/email');
+const { ensureEmailConfigured, sendEmail } = require('../../../Configurations/email');
+const { getOtpEmailMessage } = require('../otpEmail');
 
 const prisma = new PrismaClient();
 const validWorkflows = new Set(['signup', 'signIn', 'forgot password']);
@@ -25,7 +26,7 @@ const resendOtp = async (rawEmail, type) => {
   }
 
   try {
-    getTransporter();
+    ensureEmailConfigured();
 
     if (type === 'signup') {
       const [registeredUser, loginAccount] = await Promise.all([
@@ -77,19 +78,7 @@ const resendOtp = async (rawEmail, type) => {
 
     await sendEmail({
       to: email,
-      subject: type === 'forgot password'
-        ? 'Your Forgot Password OTP Code'
-        : `Your ${type === 'signup' ? 'Signup' : 'SignIn'} OTP Code`,
-      html: `
-        <div>
-          <div>FASHION FLAIR</div>
-          <div>
-            <h4>Your Email: ${email}</h4>
-            <h4>${type} OTP Code: ${otp}</h4>
-            <p>It will expire in 5 minutes.</p>
-          </div>
-        </div>
-      `,
+      ...getOtpEmailMessage(email, otp, type),
     });
 
     return { message: 'OTP resent to email' };

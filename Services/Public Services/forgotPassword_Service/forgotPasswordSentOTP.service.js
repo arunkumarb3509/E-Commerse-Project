@@ -1,6 +1,7 @@
 const { PrismaClient } = require('@prisma/client');
 const crypto = require('crypto');
-const { getTransporter, sendEmail } = require('../../../Configurations/email');
+const { ensureEmailConfigured, sendEmail } = require('../../../Configurations/email');
+const { getOtpEmailMessage } = require('../otpEmail');
 
 const prisma = new PrismaClient();
 
@@ -16,7 +17,7 @@ const sendForgotOTP = async (rawEmail) => {
   }
 
   try {
-    getTransporter();
+    ensureEmailConfigured();
 
     const user = await prisma.loginAccount.findUnique({
       where: { email },
@@ -56,17 +57,7 @@ const sendForgotOTP = async (rawEmail) => {
 
     await sendEmail({
       to: email,
-      subject: 'Your Forgot Password OTP Code',
-      html: `
-        <div>
-          <div>FASHION FLAIR</div>
-          <div>
-            <h4>Your Email: ${email}</h4>
-            <h4>Forgot Password OTP Code: ${otp}</h4>
-            <p>It will expire in 5 minutes.</p>
-          </div>
-        </div>
-      `,
+      ...getOtpEmailMessage(email, otp, 'forgot password'),
     });
 
     return {
